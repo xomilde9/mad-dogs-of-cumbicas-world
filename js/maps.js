@@ -148,7 +148,7 @@
     for (const [x, y] of [[50, 0], [51, 0], [52, 0], [50, 95], [51, 95], [52, 95], [0, 38], [0, 39], [0, 40], [103, 38], [103, 39], [103, 40], [0, 74], [0, 75], [103, 74], [103, 75], [78, 95], [79, 95], [80, 95]]) m.obj('cone', x, y);
 
     // Karaokê fictício na área comercial: fachada e entrada para a cena especial.
-    d = m.bld(2, 64, 8, 4, 'purple', 2, { awning: true }); m.warp(d[0], d[1], 'karaoke', 7, 10, 'up');
+    const karaokeDoor = m.bld(2, 64, 8, 4, 'purple', 2, { awning: true }); m.warp(karaokeDoor[0], karaokeDoor[1], 'karaoke', 7, 10, 'up');
     m.fill('walk', 2, 68, 8, 2); m.sign(3, 69, 'KARAOKÊ CUMBICA — música alta, segredos mais altos ainda.');
 
     // ---- BARREIRAS (liberam conforme as insígnias) ----
