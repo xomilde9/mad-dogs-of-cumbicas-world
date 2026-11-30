@@ -91,15 +91,30 @@
   function solidAt(x, y, who) {
     const m = Wd.map(); if (!m.inb(x, y)) return true; if (m.sol[m.i(x, y)]) { if (m.warps[m.i(x, y)] && who === 'p') return false; if (m.warps[m.i(x, y)]) return true; return true; }
     for (const d of m.dyn) if (d.x === x && d.y === y && d.solid && d.solid(M.G.flags)) return d;
-    if (npcAt(x, y)) return true; if (who !== 'p' && Wd.p && ((Wd.p.x === x && Wd.p.y === y) || (Wd.p.mv && Wd.p.mv.tx === x && Wd.p.mv.ty === y))) return true;
+    if (npcAt(x, y)) return true;
+    if (who !== 'p') {
+      if (m.warps[m.i(x, y)] || m.inter[m.i(x, y)]) return true; // NPC nunca para em porta nem em tile interagível
+      const q = Wd.p; if (q && ((q.x === x && q.y === y) || (q.mv && ((q.mv.tx === x && q.mv.ty === y) || (q.mv.fx === x && q.mv.fy === y))))) return true;
+    }
     return false;
   }
   Wd.solidAt = solidAt;
 
+  function freeSpot(m, x, y, self) {
+    for (let r = 1; r < 6; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const nx = x + i, ny = y + j;
+      if (m.inb(nx, ny) && !m.sol[m.i(nx, ny)] && !m.warps[m.i(nx, ny)] && !m.inter[m.i(nx, ny)] && !m.dyn.some(d => d.x === nx && d.y === ny && d.solid && d.solid(M.G.flags)) && !(Wd.npcs[Wd.mapId] || []).some(o => o !== self && o.x === nx && o.y === ny)) return [nx, ny];
+    }
+    return [x, y];
+  }
   // ---------- carregar mapa ----------
   Wd.load = (mapId, x, y, dir) => {
     Wd.mapId = mapId; const m = M.maps[mapId]; m.render();
     Wd.p = { x, y, dir: dir || 'down', mv: null, fr: 0, px: x, py: y }; M.G.map = mapId;
+    for (const n of (Wd.npcs[mapId] || [])) { // ninguém fica em cima do jogador ao chegar
+      if (n.mv) { n.x = n.mv.tx; n.y = n.mv.ty; n.mv = null; }
+      if (n.x === x && n.y === y) { const sp = freeSpot(m, x, y, n); n.x = sp[0]; n.y = sp[1]; }
+    }
     Wd.lastZone = null; Wd.since = 0; Wd.banner = null; Wd.zoneCheck(true);
     M.audio.play(m.music || 'cumbica');
   };
