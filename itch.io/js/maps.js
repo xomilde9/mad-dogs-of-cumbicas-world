@@ -15,7 +15,7 @@
     block(x, y, w = 1, h = 1, v = 1) { for (let j = y; j < y + h; j++) for (let k = x; k < x + w; k++) if (this.inb(k, j)) this.sol[this.i(k, j)] = v; }
     obj(n, x, y) { const d = SP.objs[n]; this.items.push({ n, x, y, w: d.w, h: d.h }); if (d.solid) this.block(x, y, d.w, d.h); }
     tree(x, y) { this.obj('tree', x, y); }
-    bld(x, y, w, h, st, dx, o) { this.items.push({ b: SP.building(w, h, st, dx, o), x, y, w, h }); this.block(x, y, w, h); return [x + dx, y + h - 1]; }
+    bld(x, y, w, h, st, dx, o) { this.items.push({ b: SP.building(w, h, st, dx, o), x, y, w, h, st, dx, o }); this.block(x, y, w, h); return [x + dx, y + h - 1]; }
     warp(x, y, to, tx, ty, dir = 'up', o = {}) { this.warps[this.i(x, y)] = Object.assign({ to, tx, ty, dir }, o); if (this.g[this.i(x, y)] !== 'mat' && !SP.solidGround.has(this.g[this.i(x, y)])) this.sol[this.i(x, y)] = 0; }
     zone(x, y, w, h, name, enc, bg) { this.zones.push({ x, y, w, h, name, enc, bg }); }
     say(x, y, fn) { this.inter[this.i(x, y)] = fn; }
@@ -128,15 +128,17 @@
       gaps.forEach(([gx, gy]) => m.fill('walk', gx, gy, 1, 1));
     };
     const gate = (x, y, w, h, need, msg) => {
-      for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) m.dyn.push({ n: 'cone', x: x + k, y: y + j, show: f => nb(f) < need, solid: f => nb(f) < need, msg });
+      for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) m.dyn.push({ n: 'cone', x: x + k, y: y + j, need, show: f => nb(f) < need, solid: f => nb(f) < need, msg });
     };
     const rowHouses = (x0, x1, y, styles, wk) => {
       let x = x0, i = 0;
       while (x + 5 <= x1 + 1) { const d = m.bld(x, y, 5, 4, styles[i % styles.length], i % 2 ? 1 : 2); m.say(d[0], d[1], 'Ninguém atende. Tá trancado.'); x += 6; i++; }
       if (wk) m.fill('walk', x0, y + 4, x1 - x0 + 1, 1);
     };
-    const scatter = (x, y, w, h, n) => { for (let t = 0; t < n * 8 && n > 0; t++) { const tx = x + Math.floor(rnd() * (w - 1)), ty = y + Math.floor(rnd() * (h - 1)); if (m.free(tx, ty, 2, 2)) { m.tree(tx, ty); n--; } } };
+    const scatter = (x, y, w, h, n) => { for (let t = 0; t < n * 8 && n > 0; t++) { const tx = x + Math.floor(rnd() * (w - 1)), ty = y + Math.floor(rnd() * (h - 1)); if (m.free(tx, ty, 2, 2) && ![[0,0],[1,0],[0,1],[1,1]].some(([a,b])=>m.inter[m.i(tx+a,ty+b)] || m.warps[m.i(tx+a,ty+b)])) { m.tree(tx, ty); n--; } } };
     const ST = ['orange', 'yellow', 'purple', 'brick'];
+    // cerca viva: fileira de árvores delimitando regiões (no lugar de correntes)
+    const hedge = (x1, y1, x2, y2) => { for (let y = y1; y <= y2; y += 2) for (let x = x1; x <= x2; x += 2) if (m.free(x, y, 2, 2)) m.tree(x, y); };
 
     // ---- avenidas, ruas e calçadas ----
     line('walk', 48, 0, 49, 95); line('walk', 53, 0, 54, 95); line('walk', 0, 36, 103, 37); line('walk', 0, 41, 103, 42);
@@ -149,16 +151,15 @@
 
     // Karaokê fictício na área comercial: fachada e entrada para a cena especial.
     const karaokeDoor = m.bld(2, 64, 8, 4, 'purple', 2, { awning: true }); m.warp(karaokeDoor[0], karaokeDoor[1], 'karaoke', 7, 10, 'up');
-    m.fill('walk', 2, 68, 8, 2); m.sign(3, 69, 'KARAOKÊ CUMBICA — música alta, segredos mais altos ainda.');
+    m.fill('walk', 2, 68, 9, 2); m.fill('walk', 10, 64, 1, 6); m.obj('lamp', 2, 68); m.obj('bench', 8, 69); m.zone(2, 63, 9, 8, 'Karaokê Cumbica', null, 'rua'); m.sign(3, 69, 'KARAOKÊ CUMBICA — música alta, segredos mais altos ainda.');
 
     // ---- BARREIRAS (liberam conforme as insígnias) ----
     line('chain', 22, 2, 22, 53, (x, y) => y >= 36 && y <= 42); gate(22, 36, 1, 7, 1, 'O acesso ao Jardim Cumbica é pra quem já tem 1 insígnia.');
     line('chain', 23, 29, 47, 29, (x) => x === 40 || x === 41); m.fill('walk', 40, 29, 2, 1); gate(40, 29, 2, 1, 1, 'A trilha do Bosque dos Sapos só abre pra quem tem 1 insígnia.');
-    line('chain', 47, 2, 47, 28);
-    line('chain', 2, 53, 21, 53);
+    hedge(46, 2, 46, 28); hedge(2, 52, 20, 52);
     line('chain', 24, 54, 24, 95, (x, y) => (y >= 59 && y <= 62) || (y >= 73 && y <= 76)); gate(24, 59, 1, 4, 4, 'A região dos Grafites é pra quem tem 4 insígnias.'); gate(24, 73, 1, 4, 4, 'A região dos Grafites é pra quem tem 4 insígnias.');
     line('chain', 55, 29, 55, 72, (x, y) => y >= 36 && y <= 42); gate(55, 36, 1, 7, 2, 'Leste da Monteiro Lobato: volte com 2 insígnias.');
-    line('chain', 55, 2, 55, 28);
+    hedge(54, 2, 54, 27);
     line('chain', 55, 29, 82, 29, (x) => x >= 76 && x <= 82); m.fill('walk', 76, 29, 7, 1); gate(76, 29, 7, 1, 7, 'A estrada da Base Aérea é pra quem tem 7 insígnias.');
     line('chain', 55, 73, 55, 95, (x, y) => y >= 73 && y <= 76); gate(55, 73, 1, 4, 5, 'A Cidade Industrial Satélite é pra quem tem 5 insígnias.');
     line('chain', 83, 2, 83, 95, (x, y) => (y >= 36 && y <= 42) || (y >= 73 && y <= 76)); gate(83, 36, 1, 7, 6, 'O lado do aeroporto é pra quem tem 6 insígnias.'); gate(83, 73, 1, 4, 6, 'O lado do aeroporto é pra quem tem 6 insígnias.');
@@ -170,7 +171,7 @@
     m.sign(43, 36, 'OFICINA DO ZÉ — Mecânica, solda e consultoria canina.'); m.sign(35, 36, 'Casa da Gabe.');
     rowHouses(24, 34, 44, ST.slice(1), true);
     m.sign(53, 43, 'Cruzamento: AV. SANTOS DUMONT × AV. MONTEIRO LOBATO.'); m.sign(47, 43, 'AV. MONTEIRO LOBATO →  Aeroporto e Base Aérea ao norte.');
-    for (const [x, y] of [[48, 34], [54, 34], [48, 43], [54, 44], [34, 34], [20, 34], [66, 34]]) m.obj('poste', x, y);
+    for (const [x, y] of [[48, 34], [54, 34], [48, 43], [54, 44], [34, 37], [20, 34], [66, 34]]) m.obj('poste', x, y);
     m.obj('busstop', 30, 41); m.say(31, 42, 'Ponto de ônibus. Uma tia diz: "O 2022 só passa quando você não precisa dele."');
     // Base dos Mad Dogs
     d = m.bld(26, 50, 6, 4, 'rust', 2); m.warp(d[0], d[1], 'base', 6, 7, 'up'); P.base = d; m.fill('walk', 26, 54, 7, 1); m.obj('banner', 25, 51); m.obj('banner', 32, 51);
@@ -206,7 +207,6 @@
     m.fill('tall', 3, 49, 18, 4); m.obj('crate', 8, 49); m.obj('tires', 14, 49);
     m.zone(2, 30, 20, 23, 'Jardim Cumbica', 'terreno', 'rua');
     m.fill('walk', 11, 17, 2, 19); m.fill('court', 4, 20, 16, 11); m.fill('walk', 11, 20, 2, 11);
-    fenceRect(3, 19, 18, 13, [[11, 19], [12, 19], [11, 31], [12, 31]]);
     d = m.bld(8, 12, 9, 5, 'blue', 4); P.gyms[2] = { name: 'CEU Jardim Cumbica', door: d, front: [d[0], d[1] + 1] }; m.warp(d[0], d[1], 'gym2', 7, 10, 'up', { badges: 1 });
     m.obj('banner', 6, 14); m.obj('banner', 18, 14); m.sign(10, 17, 'GINÁSIO 2 — CEU Jardim Cumbica (adaptação fictícia). Estratégia. Líder: Profª Ludmila.');
     for (const [x, y] of [[5, 21], [17, 21], [5, 29], [17, 29]]) m.obj('hurdle', x, y);
@@ -225,15 +225,14 @@
     scatter(23, 2, 24, 27, 70);
 
     // ================= CAMINHO DOS GRAFITES CODAJAS (sudoeste) =================
-    m.fill('concrete', 2, 63, 22, 10); m.fill('dirt', 6, 70, 12, 3); m.fill('walk', 11, 63, 3, 1);
-    for (const [x, n] of [[2, 'muro'], [5, 'graf'], [8, 'muro'], [14, 'muro'], [17, 'graf'], [20, 'muro']]) m.obj(n, x, 63); m.obj('crate', 23, 63); m.obj('crate', 23, 64);
-    d = m.bld(14, 65, 7, 4, 'rust', 3); P.gyms[5] = { name: 'Caminho dos Grafites Codajas', door: d, front: [d[0], d[1] + 1] }; m.warp(d[0], d[1], 'gym5', 7, 10, 'up', { badges: 4 });
-    m.obj('banner', 13, 66); m.obj('banner', 21, 66); m.sign(16, 69, 'GINÁSIO 5 — Caminho dos Grafites Codajas (adaptação fictícia). Caos criativo. Líder: MC Spray.');
-    m.obj('graf', 2, 65); m.obj('grafCol', 2, 67); m.obj('graf', 2, 69); m.obj('muro', 6, 66); m.obj('muro', 9, 68); m.obj('graf', 6, 70);
-    m.obj('box', 11, 66); m.obj('tires', 20, 70); m.obj('trash', 12, 71); m.say(12, 71, '@achado_grafite'); m.obj('barrel', 22, 71);
-    m.fill('tall', 8, 65, 4, 2); m.fill('tall', 15, 70, 4, 2);
-    m.say(5, 64, '@grafite_codajas'); m.say(6, 64, '@grafite_codajas');
-    m.zone(2, 63, 22, 10, 'Caminho dos Grafites Codajas', 'grafites', 'viela');
+    m.fill('concrete', 11, 63, 13, 10); m.fill('dirt', 12, 71, 11, 2); m.fill('walk', 11, 63, 1, 1);
+    for (const [x, n] of [[12, 'muro'], [15, 'graf'], [18, 'muro'], [21, 'grafCol']]) m.obj(n, x, 63);
+    d = m.bld(14, 66, 7, 4, 'rust', 3); P.gyms[5] = { name: 'Caminho dos Grafites Codajas', door: d, front: [d[0], d[1] + 1] }; m.warp(d[0], d[1], 'gym5', 7, 10, 'up', { badges: 4 });
+    m.obj('banner', 12, 67); m.obj('banner', 21, 67); m.sign(16, 70, 'GINÁSIO 5 — Caminho dos Grafites Codajas (adaptação fictícia). Caos criativo. Líder: MC Spray.');
+    m.obj('box', 11, 67); m.obj('tires', 22, 70); m.obj('trash', 12, 72); m.say(12, 72, '@achado_grafite'); m.obj('barrel', 22, 72);
+    m.fill('tall', 12, 69, 1, 2); m.fill('tall', 21, 71, 2, 1);
+    m.say(16, 65, '@grafite_codajas'); m.say(19, 65, '@grafite_codajas');
+    m.zone(11, 63, 13, 10, 'Caminho dos Grafites Codajas', 'grafites', 'viela');
 
     // ================= LESTE 1: Monteiro Lobato × Papa João Paulo I =================
     m.fill('walk', 56, 43, 2, 30);
@@ -305,8 +304,13 @@
     // ---- bordas de árvores do mapa ----
     for (let x = 0; x < W; x += 2) { if (!(x >= 48 && x <= 54)) m.tree(x, 0); if (!(x >= 48 && x <= 54) && !(x >= 76 && x <= 82)) m.tree(x, 94); }
     for (let y = 2; y < H - 2; y += 2) { if (!(y >= 36 && y <= 42) && !(y >= 72 && y <= 76)) { m.tree(0, y); m.tree(102, y); } }
-    scatter(25, 30, 22, 3, 3); scatter(25, 49, 9, 5, 3); scatter(2, 74, 20, 21, 6); scatter(26, 94, 20, 1, 0); scatter(2, 78, 22, 16, 8);
+    scatter(25, 30, 22, 3, 3); scatter(25, 49, 9, 5, 3); scatter(2, 74, 20, 3, 3); scatter(26, 94, 20, 1, 0); scatter(2, 92, 22, 2, 2);
     scatter(76, 77, 6, 16, 0); scatter(84, 72, 18, 22, 10); scatter(84, 30, 18, 5, 2);
+    // ---- Parque Linear Cumbica (lazer, sudoeste): ocupa o antigo vazio ----
+    m.fill('walk', 4, 78, 18, 1); m.fill('walk', 4, 91, 18, 1); m.fill('walk', 4, 78, 1, 14); m.fill('walk', 21, 78, 1, 14); m.fill('walk', 12, 79, 1, 12);
+    m.fill('pitch', 6, 80, 11, 7); m.fill('flowers', 6, 88, 5, 2); m.fill('flowers', 14, 88, 6, 2);
+    m.obj('bench', 7, 87); m.obj('bench', 15, 87); m.obj('lamp', 5, 79); m.obj('lamp', 20, 79); m.obj('lamp', 5, 90); m.obj('lamp', 20, 90); m.obj('statue', 12, 88);
+    m.sign(11, 77, 'PARQUE LINEAR CUMBICA — campinho, bancos e muito cachorro passeando.'); m.zone(4, 78, 18, 14, 'Parque Linear Cumbica', 'terreno', 'campo');
     // etiquetas do mapa geral
     P.labels = [['Av. Santos Dumont', 12, 39], ['Av. Monteiro Lobato', 51, 8], ['Av. Papa João Paulo I', 79, 55], ['Estrada Velha Guarulhos–S. Miguel', 14, 75], ['R. Cap. Av. Walter Ribeiro', 22, 60]];
     m.start = [38, 36];

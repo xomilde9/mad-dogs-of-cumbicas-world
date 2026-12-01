@@ -15,8 +15,9 @@ WASD / Setas: mover
 Z / Enter / Espaço: confirmar e interagir
 X / Esc: voltar / menu
 I: mochila
-M: mapa
-Q: missões
+M: mapa interativo (selecione um local e aperte Z para rastrear)
+E: rastreador de missão (seta e distância aparecem no jogo)
+Q: diário de missões (abas: andamento, disponíveis, concluídas)
 Tab: menu principal
 
 NOTAS

@@ -122,8 +122,8 @@
   addNpc('cumbica', 'nena', 'Dona Nena', 38, 53, 'right', L('#e8c0a0', '#bbb', 'bun', '#f0a0c0', '#664', { extra: 'apron' }), { fixed: true, t: async (n) => { await M.say(n.name, 'Petisco fresquinho, filha! Biscoito Especial é receita secreta minha. Quer ver o cardápio?'); await UI.shop(D.SHOPS.petisco, 'PETISCOS DA DONA NENA'); await M.say(n.name, 'Volta sempre! E trata bem esses bichos.'); } });
   const johnnyLook = L('#dcae8b', '#e5c66f', 'short', '#83c9e8', '#b8d9e8', { extra: 'johnny', shoes: '#26384a', bandana: '#72c8e8', pattern: 'stars', emblem: 'horseshoe' });
   const gyroLook = L('#d6a078', '#e6d5a8', 'long', '#542b82', '#392454', { extra: 'glasses', shoes: '#302044', cap: '#302b28', helmet: '#3a3028', pattern: 'green-orbs' });
-  addNpc('cumbica', 'johnny_lasanha', 'Johnny', 18, 64, 'right', johnnyLook, { fixed: true, when: () => !fl('rica_scene_done'), t: (n) => ricaScene(sceneNpc('rica_games') || n) });
-  addNpc('cumbica', 'gyro_lasanha', 'Gyro', 19, 64, 'left', gyroLook, { fixed: true, when: () => !fl('rica_scene_done'), t: (n) => ricaScene(sceneNpc('rica_games') || n) });
+  addNpc('cumbica', 'johnny_lasanha', 'Johnny', 17, 71, 'right', johnnyLook, { fixed: true, when: () => !fl('rica_scene_done'), t: (n) => ricaScene(sceneNpc('rica_games') || n) });
+  addNpc('cumbica', 'gyro_lasanha', 'Gyro', 18, 71, 'left', gyroLook, { fixed: true, when: () => !fl('rica_scene_done'), t: (n) => ricaScene(sceneNpc('rica_games') || n) });
   const sceneNpc = (id) => (Wd.npcs.cumbica || []).find(x => x.id === id);
   const sceneWalk = (n, dir, steps, delay = 150) => async () => {
     for (let i = 0; i < steps; i++) {
@@ -164,7 +164,7 @@
     await UI.shop(D.SHOPS.ricaGames, 'RICA GAMES — LASANHA PIF PAF');
     await M.say(n.name, 'Volta sempre, rapá! E cuidado com os cones, que eles tão tudo de golpe.');
   };
-  addNpc('cumbica', 'rica_games', 'Rica Games', 20, 64, 'down', L('#b97855', '#30252a', 'bald', '#b97855', '#8a6038', { extra: 'sunglasses', shirtless: true, shoulderCloth: '#a66b32', shoes: '#493322' }), { fixed: true, t: async (n) => { if (!fl('rica_scene_done')) return ricaScene(n); await M.say(n.name, 'Ô RAPÁ! Lasanha Pif Paf! Pensei que ia ficar rico nessa porra rapá.'); await M.say(n.name, 'LEVANTA DAI RAPAZ! LEVANTA!'); await UI.shop(D.SHOPS.ricaGames, 'RICA GAMES — LASANHA PIF PAF'); await M.say(n.name, 'Quem é esse dai Tico Loko? ...Ah, é você de novo! Volta sempre, rapá.'); } });
+  addNpc('cumbica', 'rica_games', 'Rica Games', 19, 71, 'down', L('#b97855', '#30252a', 'bald', '#b97855', '#8a6038', { extra: 'sunglasses', shirtless: true, shoulderCloth: '#a66b32', shoes: '#493322' }), { fixed: true, t: async (n) => { if (!fl('rica_scene_done')) return ricaScene(n); await M.say(n.name, 'Ô RAPÁ! Lasanha Pif Paf! Pensei que ia ficar rico nessa porra rapá.'); await M.say(n.name, 'LEVANTA DAI RAPAZ! LEVANTA!'); await UI.shop(D.SHOPS.ricaGames, 'RICA GAMES — LASANHA PIF PAF'); await M.say(n.name, 'Quem é esse dai Tico Loko? ...Ah, é você de novo! Volta sempre, rapá.'); } });
   const mikuStreetLook = L('#f4d0b8', '#35c9d0', 'long', '#d5f2ee', '#344b78', { extra: 'miku', shoes: '#222b48' });
   addNpc('cumbica', 'miku_cameo_praca', 'Hatsune Miku', 33, 50, 'down', mikuStreetLook, { fixed: true, when: () => !fl('john_revealed'), t: () => M.narr('A garota de cabelo azul está cantarolando baixinho, distraída demais para notar Gabe.') });
   addNpc('cumbica', 'miku_cameo_comercio', 'Hatsune Miku', 28, 61, 'left', mikuStreetLook, { fixed: true, when: () => !fl('john_revealed'), t: () => M.narr('Gabe reconhece a garota de cabelo azul ao longe, mas ela entra numa loja antes que dê para alcançá-la.') });

@@ -14,11 +14,12 @@ Abra `index.html` no navegador (Chrome/Edge/Firefox). Funciona offline e direto 
 | Z / Enter / Espaço | confirmar / interagir |
 | X / Esc | voltar / abrir menu |
 | I | mochila |
-| M | mapa de Cumbica |
-| Q | missões |
+| M | mapa interativo (setas escolhem um local, Z rastreia) |
+| E | rastreador de missão (distância, direção, bloqueios) |
+| Q | diário de missões (abas: andamento, disponíveis, concluídas, principais, secundárias) |
 | Tab | menu principal |
 
-O progresso é salvo no `localStorage` (menu → Salvar, camas, Tia Marlene e ao entrar em portas). Volume e velocidade do texto ficam em Configurações.
+O progresso é salvo no `localStorage` (menu → Salvar, camas, Tia Marlene e ao entrar em portas). Volume, velocidade do texto e o minimapa (canto superior direito) ficam em Configurações.
 
 ## O que já funciona
 
@@ -30,6 +31,9 @@ O progresso é salvo no `localStorage` (menu → Salvar, camas, Tia Marlene e ao
 - 37 espécies de cachorros (3 iniciais, 3 lendários), encontros no mato alto por zona, cachorros secretos.
 - NPCs, rival Kauê (3 duelos), Coleira Negra (Galpão Abandonado), Campeão, missões principais e secundárias.
 - Equipe (6) + Canil, mochila, loja, mapa com névoa de exploração, perfil, tabela de afinidades, configurações, save/load.
+- **Missões v2** (`js/quests.js`): rastreador com A* que respeita paredes, cercas, barreiras de insígnia e portas (mostra o requisito quando a rota está bloqueada), setas e caminho no mundo, minimapa, indicadores `!`/`?` nos NPCs (amarelo = principal, azul = secundária, cinza = indisponível) e 6 novas missões secundárias (Dudu, Seu Tião, Grafite Fantasma, Avistamentos Demoníacos, Filhote Fujão, Marcas da Coleira Negra).
+- Mapa reorganizado por regiões (residencial, centro comercial, praça central, lazer/Parque Linear, Bosque dos Sapos, Grafites, distrito industrial, ginásios, aeroporto, Base) e validador automático (`MD.validate()` no console) de sobreposições, entradas, NPCs, objetivos alcançáveis.
+- Saves antigos são migrados: se a posição salva ficar inválida, Gabe volta para o ponto seguro mais próximo, sem perder progresso.
 - Música e efeitos chiptune originais (WebAudio).
 
 ## Estrutura
