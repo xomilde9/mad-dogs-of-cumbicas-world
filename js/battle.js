@@ -50,14 +50,14 @@
     const G = M.G; let result = null;
     const B = {
       wild: !!o.wild, foes: o.foes.slice(), fi: 0, trainer: o.trainer || null, bg: o.bg || 'rua', prompt: '', fxs: [], escapes: 0,
-      pl: { ox: -260, oy: 0, a: 1, sc: 1, hp: 0, blink: 0 }, fo: { ox: 260, oy: 0, a: 1, sc: 1, hp: 0, blink: 0 }, dogP: null, dogF: null, trainerShow: 0, part: new Set(), ball: null,
+      gray: 0, sh: null, pl: { ox: -260, oy: 0, a: 1, sc: 1, hp: 0, blink: 0 }, fo: { ox: 260, oy: 0, a: 1, sc: 1, hp: 0, blink: 0 }, dogP: null, dogF: null, trainerShow: 0, part: new Set(), ball: null,
     };
     M.bs = B; G.party.forEach(d => { d.stage = { atk: 0, def: 0, spd: 0 }; d.stT = d.stT || 0; });
     const said = (t, ms = 700) => M.say(null, t, { auto: ms });
     const start = G.party.find(d => d.hp > 0);
     if (!start) return 'lose';
     const ov = {
-      update(dt) { B.fxs.forEach(f => f.t += dt); B.fxs = B.fxs.filter(f => f.t < f.dur); },
+      update(dt) { B.fxs.forEach(f => f.t += dt); B.fxs = B.fxs.filter(f => f.t < f.dur); if (B.sh) { B.sh.t += dt; if (B.sh.t >= B.sh.dur) B.sh = null; } },
       draw(ctx) { draw(ctx); },
     };
     function fxDraw(ctx, f) {
@@ -70,33 +70,40 @@
       else if (f.k === 'up' || f.k === 'down') for (let i = 0; i < 5; i++) { const yy = f.k === 'up' ? f.y + 30 - p * 60 - i * 8 : f.y - 30 + p * 60 + i * 8; ctx.fillRect(f.x - 24 + i * 12, yy, 4, 10); }
       else if (f.k === 'heart') for (let i = 0; i < 6; i++) { const xx = f.x - 30 + i * 12, yy = f.y - p * 50 - (i % 3) * 10; ctx.fillStyle = '#ff5a8a'; ctx.fillRect(xx, yy, 4, 3); ctx.fillRect(xx + 6, yy, 4, 3); ctx.fillRect(xx - 1, yy + 3, 12, 3); ctx.fillRect(xx + 2, yy + 6, 6, 3); ctx.fillRect(xx + 4, yy + 9, 2, 2); }
       else if (f.k === 'dust') for (let i = 0; i < 6; i++) { ctx.globalAlpha = .6 * (1 - p); ctx.beginPath(); ctx.arc(f.x - 20 + i * 8, f.y + 20 - p * 14, 5 + p * 8, 0, 7); ctx.fill(); }
+      else if (f.k === 'num') { ctx.globalAlpha = Math.min(1, 2 * (1 - p)); const yy = f.y - 10 - p * 34; M.text(ctx, f.txt, f.x - M.tw(f.txt, f.big ? 24 : 18) / 2, yy, f.col, f.big ? 24 : 18, '#101820'); }
+      else if (f.k === 'burst') for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28 + .3, r = 6 + p * 40; ctx.fillRect(f.x + Math.cos(a) * r - 2, f.y + Math.sin(a) * r - 2, 4 - p * 2, 4 - p * 2); }
+      else if (f.k === 'spark') for (let i = 0; i < 6; i++) { const x0 = f.x - 36 + i * 14, y0 = f.y + 10 - p * 44 - (i % 2) * 14, s2 = 5 * (1 - p); ctx.fillRect(x0 - s2, y0, s2 * 2 + 1, 2); ctx.fillRect(x0, y0 - s2, 2, s2 * 2 + 1); }
       else if (f.k === 'swirl') for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + p * 8, r = 40 * (1 - p) + 6; ctx.fillRect(f.x + Math.cos(a) * r - 2, f.y + Math.sin(a) * r - 2, 4, 4); }
       ctx.restore();
     }
     function sprite(ctx, dog, S, x, y, sc, flip) {
       if (!dog) return; const img = dog.kind === 'demon' ? SP.battleDemon(D.SPECIES[dog.sp]) : SP.battleDog(D.SPECIES[dog.sp]); ctx.save(); ctx.globalAlpha = S.a * (S.blink && Math.floor(performance.now() / 70) % 2 ? .25 : 1);
-      ctx.translate(x + S.ox, y + S.oy); ctx.scale((flip ? -1 : 1) * sc * S.sc, sc * S.sc); ctx.drawImage(img, -32, -64, 64, 64); ctx.restore();
+      if (dog.hue) ctx.filter = `hue-rotate(${dog.hue}deg) saturate(1.25)${dog.role === 'raro' ? ' brightness(1.2)' : ''}`; ctx.translate(x + S.ox, y + S.oy); ctx.scale((flip ? -1 : 1) * sc * S.sc, sc * S.sc); ctx.drawImage(img, -32, -64, 64, 64); ctx.restore();
     }
     function hud(ctx, d, S, x, y, mine) {
       if (!d) return; const mx = D.stats(d).hp; M.panel(ctx, x, y, 200, mine ? 70 : 58, 'light');
-      M.text(ctx, d.name, x + 10, y + 5, DARK, M.tw(d.name, 14) > 130 ? 12 : 14); const lvT = 'Nv' + d.lv; M.text(ctx, lvT, x + 190 - M.tw(lvT, 13), y + 24 - 18, DARK, 13);
+      { let nmz = d.name, sz = 14; if (M.tw(nmz, 14) > 128) sz = 12; while (nmz.length > 6 && M.tw(nmz, sz) > 128) nmz = nmz.slice(0, -2); if (nmz !== d.name) nmz = nmz.trimEnd() + '…'; M.text(ctx, nmz, x + 10, y + 5, DARK, sz); } const lvT = 'Nv' + d.lv; M.text(ctx, lvT, x + 190 - M.tw(lvT, 13), y + 24 - 18, DARK, 13);
       M.text(ctx, 'HP', x + 10, y + 22, '#c04040', 12); M.hpBar(ctx, x + 32, y + 27, 150, 7, Math.max(0, S.hp) / mx);
       if (mine) { const t = `${Math.max(0, Math.ceil(S.hp))}/${mx}`; M.text(ctx, t, x + 190 - M.tw(t, 12), y + 35, DARK, 12); const cur = D.xpFor(d.lv), nx = D.xpFor(d.lv + 1); M.text(ctx, 'XP', x + 10, y + 52, '#3a70c0', 11); ctx.fillStyle = '#505060'; ctx.fillRect(x + 32, y + 60, 150, 3); ctx.fillStyle = '#48a8f0'; ctx.fillRect(x + 32, y + 60, d.lv >= 60 ? 150 : Math.round(150 * M.clamp((d.xp - cur) / (nx - cur), 0, 1)), 3); }
-      if (d.st) M.text(ctx, 'MEDO', x + 120, y + 36, '#c04040', 11);
+      if (d.st) M.text(ctx, d.st === 'confuso' ? 'CONFUSO' : 'MEDO', x + 70, y + 36, d.st === 'confuso' ? '#9a40c0' : '#c04040', 11); else if (d.kind === 'demon' && d.role && d.role !== 'comum') M.text(ctx, ({ raro: 'RARO', miniboss: 'CAPATAZ', chefe: 'REI', agressivo: 'BRUTO', defensivo: 'COURAÇA', veloz: 'RÁPIDO', pestilento: 'PRAGA', confusor: 'HIPNOSE' })[d.role] || '', x + 70, y + 36, d.boss ? '#c04040' : '#a06020', 11);
       M.typeChip(ctx, D.SPECIES[d.sp].type, x + 10, y + 36);
     }
     function draw(ctx) {
+      ctx.save(); if (B.sh) { const k = 1 - B.sh.t / B.sh.dur; ctx.translate(Math.round((Math.random() * 2 - 1) * B.sh.mag * k), Math.round((Math.random() * 2 - 1) * B.sh.mag * k)); }
       ctx.drawImage(bgImg(B.bg), 0, 0);
       if (B.trainerShow > 0 && B.trainer && B.trainer.por) { ctx.save(); ctx.globalAlpha = Math.min(1, B.trainerShow); ctx.drawImage(SP.battlePortrait(B.trainer.por), 0, 0, 64, 64, 330 + (1 - Math.min(1, B.trainerShow)) * 80, 70, 96, 96); ctx.restore(); }
       sprite(ctx, B.dogF, B.fo, 372, 148, 1.4, false); sprite(ctx, B.dogP, B.pl, 112, 208, 2.1, true);
       B.fxs.forEach(f => fxDraw(ctx, f));
+      if (B.gray) { ctx.fillStyle = `rgba(30,30,50,${B.gray})`; ctx.fillRect(0, 0, W, 222); }
       if (B.ball) { const b = B.ball; ctx.fillStyle = '#e8c860'; ctx.beginPath(); ctx.arc(b.x, b.y, 6, 0, 7); ctx.fill(); ctx.strokeStyle = '#6a4a1a'; ctx.lineWidth = 2; ctx.stroke(); }
       if (B.dogF && B.fo.a > 0 && !B.hideHud) hud(ctx, B.dogF, B.fo, 12, 12, false);
       if (B.dogP && !B.hideHud) hud(ctx, B.dogP, B.pl, 268, 148, true);
-      M.panel(ctx, 6, 222, 468, 94, 'dark'); if (B.prompt) M.text(ctx, B.prompt, 24, 238, '#fff', 15, '#0c1824');
+      ctx.restore(); M.panel(ctx, 6, 222, 468, 94, 'dark'); if (B.prompt) M.text(ctx, B.prompt, 24, 238, '#fff', 15, '#0c1824');
     }
     M.openOv(ov);
-    const addFx = (k, x, y, dur = 500, col) => { B.fxs.push({ k, x, y, t: 0, dur, col }); };
+    const addFx = (k, x, y, dur = 500, col, txt, big) => { B.fxs.push({ k, x, y, t: 0, dur, col, txt, big }); };
+    const shakeScreen = (mag = 3, dur = 260) => { B.sh = { t: 0, dur, mag }; };
+    const dmgNum = (side, n, col, big) => { const [x, y] = pos(side); addFx('num', x + (Math.random() * 20 - 10), y - 30, 900, col, String(n), big); };
     const pos = (side) => side === 'pl' ? [112, 170] : [372, 120];
     const tweenHp = (side, to) => M.tween(B[side], 'hp', to, 450);
     const shake = async (side, n = 6) => { const S = B[side]; for (let i = 0; i < n; i++) { S.ox += (i % 2 ? 6 : -6); await M.wait(40); } S.ox = side === 'pl' ? 0 : 0; };
@@ -118,7 +125,7 @@
       await said(`${B.trainer.name} mandou ${B.foes[0].name}!`, 600); B.trainerShow = 0;
     }
     B.hideHud = false; await sendFoe();
-    if (!B.trainer) await said(B.dogF.kind === 'demon' ? `Um demônio zombeteiro, ${B.dogF.name}, apareceu!` : `Um ${B.dogF.name} selvagem apareceu!`, 800);
+    if (!B.trainer) await said(B.dogF.kind === 'demon' ? ({ raro: `Um demônio RARO e dourado, ${B.dogF.name}, apareceu!`, miniboss: `${B.dogF.name} bloqueia o caminho! Cuidado com o golpe carregado.`, chefe: `${B.dogF.name} ri da sua cara. É o chefe da região!` })[B.dogF.role] || `Um demônio zombeteiro, ${B.dogF.name}, apareceu!` : `Um ${B.dogF.name} selvagem apareceu!`, 900);
     await sendPlayer(start, true);
 
     // ---------- efeitos de dano / golpes ----------
@@ -144,16 +151,21 @@
     async function useMove(side, mvSlot) {
       const att = side === 'pl' ? B.dogP : B.dogF, tgSide = side === 'pl' ? 'fo' : 'pl', tg = side === 'pl' ? B.dogF : B.dogP;
       if (att.st === 'medo') { att.stT--; if (att.stT <= 0) att.st = null; if (Math.random() < 0.4) { await said(`${att.name} está com medo demais para agir!`); return; } }
+      if (att.st === 'confuso') { att.stT--; if (att.stT <= 0) att.st = null; if (Math.random() < 0.4) { await said(`${att.name} está confuso e se atrapalhou sozinho!`, 600); const cd = Math.max(1, Math.floor(((2 * att.lv / 5 + 2) * 35 * effStat(att, 'atk') / Math.max(1, effStat(att, 'def'))) / 50) + 2); att.hp = Math.max(0, att.hp - cd); M.audio.sfx('hit'); B[side].blink = 1; shakeScreen(3); dmgNum(side, cd, '#ffdd55'); await tweenHp(side, att.hp); B[side].blink = 0; return; } }
       let mv; if (mvSlot == null) { mv = { id: 'esforco', name: 'Esforço', type: 'rua', pow: 35, acc: 100, anim: 'charge', fx: { k: 'recoil', f: 0.25 }, prio: 0 }; } else { const slot = att.moves[mvSlot]; slot.pp--; mv = D.MOVES[slot.id]; }
       await said(`${att.name} usou ${mv.name}!`, 450);
       if (mv.acc < 100 && Math.random() * 100 >= mv.acc) { await said('Mas errou o alvo!'); return; }
       await animMove(side, mv);
       if (mv.pow > 0) {
-        const r = calcDmg(att, tg, mv); M.audio.sfx(r.e > 1 ? 'weak' : r.crit ? 'crit' : 'hit'); B[tgSide].blink = 1; shake(tgSide, 6);
+        const r = calcDmg(att, tg, mv); M.audio.sfx(r.e > 1 ? 'weak' : r.crit ? 'crit' : 'hit'); B[tgSide].blink = 1; shake(tgSide, 6); { const [hx, hy] = pos(tgSide); addFx('burst', hx, hy, 450, r.e > 1 ? '#ffe36a' : r.e < 1 ? '#9aa4b8' : D.TCOL[mv.type]); } shakeScreen(r.crit ? 6 : r.e > 1 ? 5 : 2.5, r.crit ? 340 : 240); dmgNum(tgSide, r.dmg, r.e > 1 ? '#ffe36a' : r.e < 1 ? '#c0c8d8' : '#ffffff', r.crit || r.e > 1);
         const nhp = Math.max(0, tg.hp - r.dmg); tg.hp = nhp; await tweenHp(tgSide, nhp); B[tgSide].blink = 0; B[tgSide].ox = 0; if (mv.anim !== 'ambush' && ['bite', 'charge', 'dash', 'claw', 'jump', 'trip', 'spin'].includes(mv.anim)) await back(side);
         if (r.crit) await said('Golpe crítico!', 500); if (r.e > 1) await said('Foi super efetivo!', 600); else if (r.e < 1) await said('Não foi muito efetivo...', 600);
         if (mv.fx && mv.fx.k === 'recoil' && r.dmg > 0) { const rd = Math.max(1, Math.floor(r.dmg * mv.fx.f)); att.hp = Math.max(0, att.hp - rd); await tweenHp(side, att.hp); await said(`${att.name} se machucou com o impacto!`, 500); }
       } else if (['bite', 'charge', 'dash', 'claw', 'jump', 'trip', 'spin'].includes(mv.anim)) await back(side);
+      if (att.hp > 0 && mv.id === 'golpeFinal') att.charged = false;
+      if (mv.fx && mv.fx.k === 'heal') { const mx = D.stats(att).hp, g = Math.min(mx - att.hp, Math.floor(mx * mv.fx.f)); att.hp += g; const [hx, hy] = pos(side); addFx('spark', hx, hy, 800, '#7affb0'); if (g > 0) dmgNum(side, '+' + g, '#7affb0', true); M.audio.sfx('heal'); await tweenHp(side, att.hp); await said(g > 0 ? `${att.name} recuperou ${g} de HP!` : `${att.name} já está com HP cheio.`, 600); }
+      if (mv.fx && mv.fx.k === 'charge') { att.charged = true; shakeScreen(2, 400); await said(`${att.name} está acumulando risadas... o PRÓXIMO golpe vai ser devastador!`, 1300); }
+      if (tg.hp > 0 && mv.fx && mv.fx.k === 'confuse' && !tg.st) { tg.st = 'confuso'; tg.stT = 3; const [hx, hy] = pos(tgSide); addFx('swirl', hx, hy, 700, '#c070f0'); await said(`${tg.name} ficou confuso com a risada!`); }
       if (tg.hp > 0 && mv.fx) {
         if (mv.fx.k === 'fear' && !tg.st && Math.random() * 100 < mv.fx.ch) { tg.st = 'medo'; tg.stT = 3; await said(`${tg.name} ficou com medo!`); }
         if (mv.fx.k === 'stat' && Math.random() * 100 < mv.fx.ch) { if (mv.fx.who === 'self') await applyStat(side, att, mv.fx.s, mv.fx.n); else await applyStat(tgSide, tg, mv.fx.s, mv.fx.n); }
@@ -163,7 +175,7 @@
     // ---------- XP ----------
     async function awardXp(foe) {
       const share = G.party.filter(d => d.hp > 0 && B.part.has(d.uid)); if (!share.length) return;
-      const total = Math.max(1, Math.floor(D.baseXp(D.SPECIES[foe.sp]) * foe.lv * (B.trainer ? 1.5 : 1) / 7)), each = Math.max(1, Math.floor(total / share.length));
+      const avgLv = G.party.reduce((a, d) => a + d.lv, 0) / Math.max(1, G.party.length), catchUp = 1 + M.clamp((foe.lv - avgLv) * 0.06, 0, 0.6), total = Math.max(1, Math.floor(D.baseXp(D.SPECIES[foe.sp]) * foe.lv * (B.trainer ? 1.5 : 1) * (foe.xpMult || 1) * catchUp / 4.5)), each = Math.max(1, Math.floor(total / share.length));
       for (const d of share) {
         d.xp += each; await said(`${d.name} ganhou ${each} de EXP!`, 600);
         while (d.lv < 60 && d.xp >= D.xpFor(d.lv + 1)) {
@@ -210,16 +222,36 @@
 
     // ---------- IA ----------
     function aiPick() {
-      const d = B.dogF, usable = d.moves.map((m, i) => ({ m, i })).filter(x => x.m.pp > 0); if (!usable.length) return null;
-      const sc = usable.map(x => { const mv = D.MOVES[x.m.id]; let s; if (mv.pow > 0) { s = mv.pow * D.eff(mv.type, D.SPECIES[B.dogP.sp].type) * (D.SPECIES[d.sp].type === mv.type ? 1.25 : 1) * mv.acc / 100; } else { const k = mv.fx && mv.fx.s, tgt = mv.fx && mv.fx.who === 'self' ? d : B.dogP; s = (k && Math.abs(tgt.stage[k]) < 2 && Math.random() < .5) ? 45 : 5; } return { i: x.i, s: s * (0.8 + Math.random() * .4) }; });
-      if (B.trainer && Math.random() < .75) return sc.sort((a, b) => b.s - a.s)[0].i;
+      const d = B.dogF, P = B.dogP, usable = d.moves.map((m, i) => ({ m, i })).filter(x => x.m.pp > 0); if (!usable.length) return null;
+      d.turnN = (d.turnN || 0) + 1; const idx = (id) => { const u = usable.find(x => d.moves[x.i].id === id); return u ? u.i : null; };
+      const mx = D.stats(d).hp, hpR = d.hp / mx, special = ['acumular', 'golpeFinal'];
+      if (d.ia === 'boss') {
+        if (d.charged) { const g = idx('golpeFinal'); if (g != null) return g; }
+        if (hpR < .35 && (d.healN || 0) < 2 && idx('curaSombria') != null) { d.healN = (d.healN || 0) + 1; return idx('curaSombria'); }
+        if (d.turnN % 4 === 3 && idx('acumular') != null) return idx('acumular');
+        if (!P.st && d.turnN % 4 === 1 && idx('gargalhada') != null) return idx('gargalhada');
+      } else if (d.ia === 'defensivo') {
+        if (d.turnN === 1 && idx('escudoRiso') != null) return idx('escudoRiso');
+        if (hpR < .4 && idx('curaSombria') != null && Math.random() < .75) return idx('curaSombria');
+        if (d.stage.def < 2 && d.turnN % 4 === 0 && idx('escudoRiso') != null) return idx('escudoRiso');
+      } else if (d.ia === 'debuff') {
+        if (P.stage.atk > -2 && d.turnN % 3 === 1 && idx('zombaria') != null) return idx('zombaria');
+        if (P.stage.spd > -2 && d.turnN % 3 === 2 && idx('riscoMaldito') != null) return idx('riscoMaldito');
+      } else if (d.ia === 'confusor') {
+        if (!P.st && d.turnN % 3 === 1 && idx('gargalhada') != null) return idx('gargalhada');
+      } else if (d.ia === 'veloz') {
+        if (P.hp / D.stats(P).hp < .4 && idx('risoVeloz') != null) return idx('risoVeloz');
+      }
+      const sc = usable.filter(x => !special.includes(d.moves[x.i].id)).map(x => { const mv = D.MOVES[x.m.id]; let s; if (mv.pow > 0) { s = mv.pow * D.eff(mv.type, D.SPECIES[P.sp].type) * (D.SPECIES[d.sp].type === mv.type ? 1.25 : 1) * mv.acc / 100; if (d.ia === 'agressivo') s *= 1.3; } else { const k = mv.fx && mv.fx.s, tgt = mv.fx && mv.fx.who === 'self' ? d : P; s = (k && Math.abs(tgt.stage[k]) < 2) ? 28 : 3; if (mv.fx && (mv.fx.k === 'confuse' || mv.fx.k === 'heal' || mv.fx.k === 'charge')) s = 2; } return { s, i: x.i }; });
+      if (!sc.length) return usable[0].i;
+      if ((B.trainer || d.boss) && Math.random() < .75) return sc.sort((a, b) => b.s - a.s)[0].i;
       const tot = sc.reduce((a, b) => a + b.s, 0); let r = Math.random() * tot; for (const s of sc) { r -= s.s; if (r <= 0) return s.i; } return sc[0].i;
     }
 
     // ---------- menus ----------
     async function playerChoice() {
       for (; ;) {
-        B.prompt = `O que ${B.dogP.name} vai fazer?`;
+        B.prompt = M.tw(`O que ${B.dogP.name} vai fazer?`, 15) > 205 ? 'O que fazer agora?' : `O que ${B.dogP.name} vai fazer?`;
         const c = await M.choose({ items: ['ATACAR', 'EQUIPE', 'MOCHILA', 'RECRUTAR', 'FUGIR'], cols: 2, x: 236, y: 226, rh: 24, cw: 112, cancel: false });
         if (c === 0) {
           B.prompt = '';
@@ -311,12 +343,14 @@
     B.hideHud = true;
     if (result === 'win') {
       M.audio.jingle('victory', false);
+      { const [vx, vy] = pos('pl'); addFx('stars', vx, vy - 20, 900, '#ffe36a'); for (let i = 0; i < 2; i++) { await M.tween(B.pl, 'oy', -16, 130); await M.tween(B.pl, 'oy', 0, 130); } }
+      if (!B.trainer && B.dogF && B.dogF.kind === 'demon') { const gain = Math.max(5, Math.floor(B.dogF.lv * 3 * (B.dogF.moneyMult || 1))); G.money += gain; await said(`O demônio largou R$ ${gain} na fuga!`, 900); }
       if (B.trainer) {
         B.trainer.por = B.trainer.por || M.who(B.trainer.name).por; B.trainerShow = 1; await M.wait(300);
         await M.say(B.trainer.name, B.trainer.win || 'Perdi... mas foi uma boa disputa!'); B.trainerShow = 0;
         const money = B.trainer.money || 0; if (money) { G.money += money; await said(`Gabe ganhou R$ ${money}!`, 1100); }
       } else await said('Gabe venceu a disputa!', 700);
-    } else if (result === 'lose') { M.audio.jingle('defeat', false); await M.say(null, 'Todos os cachorros da equipe estão exaustos... Gabe foi levado de volta para casa.'); }
+    } else if (result === 'lose') { M.audio.jingle('defeat', false); shakeScreen(7, 500); await M.tween(B, 'gray', 0.55, 600); await M.say(null, 'Todos os cachorros da equipe estão exaustos... Gabe foi levado de volta para casa.'); }
     await M.fadeOut(250); M.closeOv(ov); M.closeDlg(); M.bs = null;
     return result;
   };

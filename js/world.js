@@ -148,7 +148,10 @@
   Wd.encounter = async () => {
     const m = Wd.map(), z = m.zoneAt(Wd.p.x, Wd.p.y), tab = M.story.enc[z.enc]; if (!tab) return false;
     const tot = tab.reduce((a, b) => a + b[3], 0); let r = Math.random() * tot, pick = tab[0]; for (const e of tab) { r -= e[3]; if (r <= 0) { pick = e; break; } }
-    const lv = M.ri(pick[1], pick[2]); const demon = D.makeDemon(lv, z.enc); const battleResult = await M.battle({ foes: [demon], wild: true, noRecruit: true, bg: z.bg }); if (battleResult === 'lose') { await Wd.blackout(); return true; } await M.fadeIn(250); M.audio.play(Wd.map().music || 'cumbica'); return true;
+    const lv = M.ri(pick[1], pick[2]), G = M.G, back = async (r) => { if (r === 'lose') { await Wd.blackout(); return true; } await M.fadeIn(250); M.audio.play(Wd.map().music || 'cumbica'); return true; };
+    // no mato alto: cães da região (recrutáveis, com confiança e petiscos) ou Demônios Zombeteiros de papéis variados
+    if (Math.random() < 0.58 && D.SP[pick[0]]) return back(await M.battle({ foes: [D.makeDog(D.SP[pick[0]], lv)], wild: true, bg: z.bg }));
+    const demon = D.makeDemon(lv, z.enc, D.pickDemonRole(G.flags.badges || 0, z.enc)); return back(await M.battle({ foes: [demon], wild: true, noRecruit: true, bg: z.bg }));
   };
 
   // ---------- treinadores ----------
@@ -263,7 +266,7 @@
       for (const e of list) {
         if (e.pl) { ctx.drawImage(SP.person(SP.GABE, p.dir, p.fr), Math.round(e.x * T) - 8, Math.round(e.y * T) - 32); continue; }
         const n = e.n, ex = Math.round(e.x * T), ey = Math.round(e.y * T);
-        if (n.dog) ctx.drawImage(SP.dogSmall(D.SPECIES[D.SP[n.dog]], n.dir, n.fr || 0), ex - 8, ey - 32); else ctx.drawImage(SP.person(n.look, n.dir, n.fr || 0), ex - 8, ey - 32);
+        if (n.dog) { if (n.hue) ctx.filter = `hue-rotate(${n.hue}deg) saturate(1.3)`; ctx.drawImage(SP.dogSmall(D.SPECIES[D.SP[n.dog]], n.dir, n.fr || 0), ex - 8, ey - 32); ctx.filter = 'none'; } else ctx.drawImage(SP.person(n.look, n.dir, n.fr || 0), ex - 8, ey - 32);
       }
       ctx.restore();
       if (M.quests) M.quests.drawIndicators(ctx, cx, cy, npcsHere(), lerp);
