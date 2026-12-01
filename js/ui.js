@@ -17,6 +17,7 @@
   const head = (ctx, t) => { M.rr(ctx, 0, 0, W, 26, '#111c30'); M.text(ctx, t, 12, 4, '#fff1a8', 17, '#080d18'); };
   const foot = (ctx, t) => { M.rr(ctx, 0, H - 22, W, 22, '#111c30'); M.text(ctx, t, 10, H - 19, '#ffffff', 13, '#080d18'); };
 
+  UI.h = { bg, head, foot, tri, DARK };
   // ---------- diálogo ----------
   M.who = (n) => {
     if (!n) return null; if (typeof n === 'object') return n;
@@ -183,82 +184,7 @@
     M.openOv(ov);
   });
 
-  // ---------- rastreador de missão ----------
-  UI.trackMission = async (missionId) => {
-    const G = M.G, active = M.story.missions.filter(q => q.status(G) === 1);
-    const q = M.story.missions.find(x => x.id === (missionId || G.flags.trackedMission) && x.status(G) === 1) || active.find(x => x.main) || active[0];
-    if (!q) return M.say('RASTREADOR', 'Você não tem missões ativas no momento. Abra Q para consultar o diário.');
-    G.flags.trackedMission = q.id; M.Save.save();
-    const objective = typeof q.obj === 'function' ? q.obj(G) : q.obj;
-    const destination = q.where ? q.where(G) : 'Consulte o mapa e converse com os moradores.';
-    return M.say('RASTREADOR DE MISSÃO', `${q.name}\n\nOBJETIVO: ${objective}\n\nDESTINO: ${destination}\n\nAperte M para abrir o mapa. O destino rastreado será destacado quando estiver nesta região.`);
-  };
-
-  // ---------- mapa de Cumbica ----------
-  UI.map = () => new Promise(res => {
-    const G = M.G, world = M.maps.cumbica, S = 3, cvs = M.mk(world.w, world.h), cx = M.cx(cvs);
-    const COL = { grass: '#7ac47a', tall: '#4a9a55', road: '#4a4e5a', roadH: '#4a4e5a', roadV: '#4a4e5a', walk: '#cfc9ba', dirt: '#c9a56f', flowers: '#8ad080', water: '#4a90e0', concrete: '#9a9ea8', gravel: '#a39a8c', court: '#3a8a7a', pitch: '#4fae5a', runway: '#3a3e4a', fence: '#8a5a30', chain: '#5a5e6a', cliff: '#b89870' };
-    for (let y = 0; y < world.h; y++) for (let x = 0; x < world.w; x++) { cx.fillStyle = COL[world.g[y * world.w + x]] || '#7ac47a'; cx.fillRect(x, y, 1, 1); }
-    world.items.forEach(it => { if (it.b || it.n === 'tree') { cx.fillStyle = it.b ? '#b8603a' : '#2f8a4c'; cx.fillRect(it.x, it.y, it.w, it.h); } });
-    const ox = 8, oy = 16;
-    const ov = {
-      key(a) { if (a === 'ok' || a === 'back' || a === 'map') { M.audio.sfx('back'); M.closeOv(ov); res(); } },
-      draw(ctx) {
-        bg(ctx, '#1e2a40', '#1a2438');
-        ctx.fillStyle = '#0c0c14'; ctx.fillRect(ox - 2, oy - 2, world.w * S + 4, world.h * S + 4); ctx.imageSmoothingEnabled = false; ctx.drawImage(cvs, ox, oy, world.w * S, world.h * S);
-        // névoa: células 4x4 ainda não visitadas
-        ctx.fillStyle = 'rgba(8,10,20,.78)'; const v = G.visited || {};
-        for (let cy = 0; cy < world.h / 4; cy++) for (let cxx = 0; cxx < world.w / 4; cxx++) if (!v[cxx + ',' + cy]) ctx.fillRect(ox + cxx * 4 * S, oy + cy * 4 * S, 4 * S, 4 * S);
-        world.dyn.forEach(d => { if (d.show && d.show(G.flags)) { ctx.fillStyle = '#e03030'; ctx.fillRect(ox + d.x * S, oy + d.y * S, S, S); } });
-        const tracked = M.story.missions.find(q => q.id === G.flags.trackedMission && q.status(G) === 1);
-        if (tracked) { let target = null; if (tracked.id === 'm1') target = M.places.oficina; else if (tracked.id === 'm2') target = M.places.gyms[(G.flags.badges || 0) + 1]?.door; else if (tracked.id === 'm3') target = G.flags.peca ? M.places.oficina : [75, 93]; else if (tracked.id === 'm4') target = M.places.galpao; if (target) { const tx = target[0], ty = target[1]; ctx.fillStyle = '#fff'; ctx.fillRect(ox + tx * S - 3, oy + ty * S - 3, 10, 10); ctx.fillStyle = '#ed3b45'; ctx.fillRect(ox + tx * S - 1, oy + ty * S - 1, 6, 6); M.text(ctx, 'DESTINO', ox + tx * S + 8, oy + ty * S - 6, '#fff', 10, '#111'); } }
-        // Marcadores de lojas, serviços, NPCs e pontos examináveis.
-        const marker = (x, y, color, shape = 'square') => {
-          if (x == null || y == null) return;
-          const mx = ox + x * S, my = oy + y * S;
-          ctx.fillStyle = '#101018'; ctx.fillRect(mx - 2, my - 2, 8, 8); ctx.fillStyle = color;
-          if (shape === 'diamond') { ctx.fillRect(mx + 1, my - 2, 2, 2); ctx.fillRect(mx - 1, my, 6, 2); }
-          else if (shape === 'circle') { ctx.beginPath(); ctx.arc(mx + 1, my + 1, 2.5, 0, Math.PI * 2); ctx.fill(); }
-          else ctx.fillRect(mx, my, 4, 4);
-        };
-        const doorMark = (p, color, shape) => { if (p) marker(p[0], p[1], color, shape); };
-        doorMark(M.places.mercado, '#f8cf35', 'diamond'); doorMark(M.places.oficina, '#e89b43'); doorMark(M.places.casa, '#75c7f0'); doorMark(M.places.base, '#78d28a'); doorMark(M.places.galpao, '#d85a75');
-        for (let i = 1; i <= 8; i++) if (M.places.gyms[i]) doorMark(M.places.gyms[i].door, '#f8e070', 'diamond');
-        (M.story.npcs.cumbica || []).forEach(n => marker(n.x, n.y, '#6de0a0', 'circle'));
-        Object.keys(world.inter).forEach(k => { const idx = Number(k); marker(idx % world.w, Math.floor(idx / world.w), '#74b9ef'); });
-        const seenZ = new Set();
-        world.zones.forEach(z => { if (!z.name || seenZ.has(z.name) || z.w < 6) return; seenZ.add(z.name); const key = Math.floor((z.x + z.w / 2) / 4) + ',' + Math.floor((z.y + z.h / 2) / 4); if (!v[key]) return; ctx.strokeStyle = 'rgba(255,240,160,.6)'; ctx.strokeRect(ox + z.x * S + .5, oy + z.y * S + .5, z.w * S - 1, z.h * S - 1); });
-        M.places.labels.forEach(([t, x, y]) => M.text(ctx, t, ox + x * S, oy + y * S, '#ffffff', 9, '#101018'));
-        for (let i = 1; i <= 8; i++) { const gy = M.places.gyms[i]; if (!gy) continue; const done = G.flags['badge' + i]; ctx.fillStyle = done ? '#f8d848' : '#fff'; ctx.fillRect(ox + gy.door[0] * S - 2, oy + gy.door[1] * S - 2, 7, 7); ctx.fillStyle = '#101018'; ctx.fillRect(ox + gy.door[0] * S - 1, oy + gy.door[1] * S - 1, 5, 5); M.text(ctx, String(i), ox + gy.door[0] * S, oy + gy.door[1] * S - 4, done ? '#f8d848' : '#fff', 10, '#000'); }
-        if (G.map === 'cumbica' && Math.floor(performance.now() / 300) % 2) { ctx.fillStyle = '#ff3a8a'; ctx.fillRect(ox + G.x * S - 2, oy + G.y * S - 2, 7, 7); }
-        const px = 8 + world.w * S + 10; M.panel(ctx, px, 8, W - px - 8, 304, 'light'); M.text(ctx, 'CUMBICA', px + 8, 14, DARK, 14); M.text(ctx, 'Guarulhos/SP', px + 8, 30, '#6a6a7a', 11);
-        const lg = [['#f8cf35', 'Loja / ginásio'], ['#e89b43', 'Oficina'], ['#6de0a0', 'Pessoa / NPC'], ['#74b9ef', 'Interação'], ['#ff3a8a', 'Você']]; lg.forEach((l, i) => { ctx.fillStyle = l[0]; ctx.fillRect(px + 8, 56 + i * 16, 8, 8); ctx.strokeStyle = '#2a2a3a'; ctx.strokeRect(px + 7.5, 55.5 + i * 16, 9, 9); M.text(ctx, l[1], px + 22, 52 + i * 16, DARK, 10); });
-        M.text(ctx, 'Insígnias: ' + (G.flags.badges || 0) + '/8', px + 8, 126, DARK, 13);
-        for (let i = 1; i <= 8; i++) M.text(ctx, (G.flags['badge' + i] ? '★ ' : '· ') + (M.places.gyms[i] ? M.places.gyms[i].name.slice(0, 17) : ''), px + 8, 144 + (i - 1) * 13, G.flags['badge' + i] ? '#a07a10' : '#7a7a8a', 10);
-        const vis = Object.keys(v).length, tot = (world.w / 4) * (world.h / 4); M.text(ctx, `Explorado: ${Math.min(100, Math.floor(vis * 100 / tot))}%`, px + 8, 270, DARK, 12); M.text(ctx, 'Z/X/M: fechar', px + 8, 290, '#6a6a7a', 11);
-      },
-    };
-    M.openOv(ov);
-  });
-
-  // ---------- missões ----------
-  UI.quests = () => new Promise(res => {
-    const G = M.G; let c = 0;
-    const all = () => M.story.missions.map(q => ({ q, s: q.status(G) })).filter(x => x.s > 0).sort((a, b) => (a.s === 2) - (b.s === 2) || (b.q.main ? 1 : 0) - (a.q.main ? 1 : 0));
-    const ov = {
-      key(a) { const l = all(); if (a === 'back' || a === 'quest') { M.audio.sfx('back'); M.closeOv(ov); res(); } else if (a === 'up' && l.length) { c = (c + l.length - 1) % l.length; M.audio.sfx('menu'); } else if (a === 'down' && l.length) { c = (c + 1) % l.length; M.audio.sfx('menu'); } else if (a === 'track' && l[c]) { M.audio.sfx('ok'); M.closeOv(ov); res(); UI.trackMission(l[c].q.id); } },
-      draw(ctx) {
-        bg(ctx, '#3a4a2a', '#304022'); head(ctx, 'MISSÕES'); const l = all(); if (c >= l.length) c = Math.max(0, l.length - 1);
-        M.panel(ctx, 8, 32, 214, 256, 'light'); const top = Math.max(0, c - 8);
-        l.slice(top, top + 9).forEach((x, i) => { if (top + i === c) tri(ctx, 14, 44 + i * 27); M.text(ctx, (x.q.main ? '* ' : '') + x.q.name, 28, 40 + i * 27, x.s === 2 ? '#59675a' : '#20283a', 12, '#fff'); M.text(ctx, x.s === 2 ? 'Concluída' : 'Ativa', 28, 54 + i * 27, x.s === 2 ? '#267a36' : '#995000', 11, '#fff'); });
-        M.panel(ctx, 228, 32, 244, 256, 'hud');
-        if (l[c]) { const q = l[c].q; M.text(ctx, q.name, 238, 40, '#20283a', M.tw(q.name, 14) > 224 ? 12 : 15, '#fff'); M.wrap(q.desc, 224, 12).slice(0, 3).forEach((t, i) => M.text(ctx, t, 238, 62 + i * 15, '#283044', 12, '#fff')); M.text(ctx, 'OBJETIVO', 238, 110, '#8a4300', 12, '#fff'); M.wrap(q.obj(G), 224, 11).slice(0, 2).forEach((t, i) => M.text(ctx, t, 238, 125 + i * 14, '#20283a', 11, '#fff')); const dest = q.where ? q.where(G) : 'Consulte o mapa para localizar o objetivo.'; M.text(ctx, 'PARA ONDE IR', 238, 158, '#155b8a', 12, '#fff'); M.wrap(dest, 224, 11).slice(0, 3).forEach((t, i) => M.text(ctx, t, 238, 173 + i * 14, '#20283a', 11, '#fff')); const pr = q.prog ? q.prog(G) : ''; if (pr) M.text(ctx, 'Progresso: ' + pr, 238, 222, '#17602b', 11, '#fff'); M.wrap('Recompensa: ' + q.reward, 224, 11).slice(0, 2).forEach((t, i) => M.text(ctx, t, 238, 240 + i * 13, '#65410d', 11, '#fff')); }
-        else M.text(ctx, 'Nenhuma missão ainda.', 250, 60, DARK, 14);
-        foot(ctx, '↑/↓: escolher   E: rastrear missão   X/Q: voltar');
-      },
-    };
-    M.openOv(ov);
-  });
+  // (rastreador, mapa e diário de missões: ver js/quests.js)
 
   // ---------- perfil / insígnias / efetividade ----------
   UI.profile = () => new Promise(res => {
@@ -287,18 +213,21 @@
 
   // ---------- configurações ----------
   UI.settings = () => new Promise(res => {
-    let c = 0; const S = M.settings, names = ['Volume da música', 'Volume dos efeitos', 'Velocidade do texto'];
+    let c = 0; const S = M.settings, names = ['Volume da música', 'Volume dos efeitos', 'Velocidade do texto', 'Minimapa'];
     const ov = {
       key(a) {
-        if (a === 'back' || (a === 'ok' && c === 3)) { M.saveSettings(); M.audio.sfx('back'); M.closeOv(ov); res(); return; }
-        if (a === 'up') c = (c + 3) % 4; else if (a === 'down') c = (c + 1) % 4;
-        else if (a === 'left' || a === 'right') { const d = a === 'left' ? -1 : 1; if (c === 0) S.music = M.clamp(Math.round((S.music + d * .1) * 10) / 10, 0, 1); else if (c === 1) S.sfx = M.clamp(Math.round((S.sfx + d * .1) * 10) / 10, 0, 1); else if (c === 2) S.speed = M.clamp(S.speed + d, 1, 3); M.audio.vol(); M.audio.sfx('menu'); }
+        if (a === 'back' || (a === 'ok' && c === 4)) { M.saveSettings(); M.audio.sfx('back'); M.closeOv(ov); res(); return; }
+        if (a === 'ok' && c === 3) { S.minimap = !S.minimap; M.audio.sfx('menu'); return; }
+        if (a === 'up') c = (c + 4) % 5; else if (a === 'down') c = (c + 1) % 5;
+        else if (a === 'left' || a === 'right') { const d = a === 'left' ? -1 : 1; if (c === 0) S.music = M.clamp(Math.round((S.music + d * .1) * 10) / 10, 0, 1); else if (c === 1) S.sfx = M.clamp(Math.round((S.sfx + d * .1) * 10) / 10, 0, 1); else if (c === 2) S.speed = M.clamp(S.speed + d, 1, 3); else if (c === 3) S.minimap = !S.minimap; M.audio.vol(); M.audio.sfx('menu'); }
         else return; M.audio.sfx('menu');
       },
       draw(ctx) {
-        bg(ctx, '#2a3a4a', '#223040'); head(ctx, 'CONFIGURAÇÕES'); M.panel(ctx, 40, 50, 400, 200, 'light');
-        names.forEach((n, i) => { const y = 72 + i * 42; if (c === i) tri(ctx, 54, y + 4); M.text(ctx, n, 72, y, DARK, 15); const v = i === 0 ? S.music : i === 1 ? S.sfx : (S.speed - 1) / 2; ctx.fillStyle = '#6a6a7a'; ctx.fillRect(260, y + 5, 150, 8); ctx.fillStyle = '#e8a030'; ctx.fillRect(260, y + 5, Math.round(150 * v), 8); if (i === 2) M.text(ctx, ['Lento', 'Normal', 'Rápido'][S.speed - 1], 260, y + 16, '#4a4a5a', 11); });
-        if (c === 3) tri(ctx, 54, 202); M.text(ctx, 'Voltar', 72, 198, DARK, 15); foot(ctx, 'Cima/Baixo: escolher   Esq/Dir: ajustar');
+        bg(ctx, '#2a3a4a', '#223040'); head(ctx, 'CONFIGURAÇÕES'); M.panel(ctx, 40, 40, 400, 240, 'light');
+        names.forEach((n, i) => { const y = 58 + i * 38; if (c === i) tri(ctx, 54, y + 4); M.text(ctx, n, 72, y, DARK, 15);
+          if (i === 3) { M.text(ctx, S.minimap ? 'LIGADO' : 'DESLIGADO', 260, y, S.minimap ? '#267a36' : '#9a3030', 15); return; }
+          const v = i === 0 ? S.music : i === 1 ? S.sfx : (S.speed - 1) / 2; ctx.fillStyle = '#6a6a7a'; ctx.fillRect(260, y + 5, 150, 8); ctx.fillStyle = '#e8a030'; ctx.fillRect(260, y + 5, Math.round(150 * v), 8); if (i === 2) M.text(ctx, ['Lento', 'Normal', 'Rápido'][S.speed - 1], 260, y + 16, '#4a4a5a', 11); });
+        if (c === 4) tri(ctx, 54, 232); M.text(ctx, 'Voltar', 72, 228, DARK, 15); foot(ctx, 'Cima/Baixo: escolher   Esq/Dir: ajustar');
       },
     };
     M.openOv(ov);

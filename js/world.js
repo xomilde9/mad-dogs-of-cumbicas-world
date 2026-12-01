@@ -56,6 +56,7 @@
         G.x = Number.isFinite(Number(G.x)) ? Number(G.x) : 38;
         G.y = Number.isFinite(Number(G.y)) ? Number(G.y) : 36;
         if (!['up', 'down', 'left', 'right'].includes(G.dir)) G.dir = 'down';
+        if (M.quests && M.quests.migrate) M.quests.migrate(G);
         G.saveFormat = SAVE_FORMAT;
         M.G = G;
         // Regrava no formato atual após completar campos ausentes de saves antigos.
@@ -256,6 +257,7 @@
       ctx.save(); ctx.scale(2, 2); ctx.translate(-cx, -cy); const bc = m.render();
       const sx = Math.max(0, cx), sy = Math.max(0, cy), sw = Math.min(mw - sx, vw + (cx < 0 ? cx : 0)), sh = Math.min(mh - sy, vh + (cy < 0 ? cy : 0)); ctx.drawImage(bc, sx, sy, sw, sh, sx, sy, sw, sh);
       for (const d of m.dyn) if (d.show && d.show(G.flags) && d.x * T + T > cx && d.x * T < cx + vw && d.y * T + T > cy && d.y * T < cy + vh) ctx.drawImage(SP.objs[d.n].c, d.x * T, d.y * T);
+      if (M.quests) M.quests.drawWorld(ctx, cx, cy);
       const list = []; for (const n of npcsHere()) { const [x, y] = lerp(n); list.push({ y, n, x }); } list.push({ y: ppx === undefined ? 0 : ppy, pl: 1, x: ppx });
       list.sort((a, b) => a.y - b.y);
       for (const e of list) {
@@ -264,10 +266,10 @@
         if (n.dog) ctx.drawImage(SP.dogSmall(D.SPECIES[D.SP[n.dog]], n.dir, n.fr || 0), ex - 8, ey - 32); else ctx.drawImage(SP.person(n.look, n.dir, n.fr || 0), ex - 8, ey - 32);
       }
       ctx.restore();
+      if (M.quests) M.quests.drawIndicators(ctx, cx, cy, npcsHere(), lerp);
       for (const n of npcsHere()) if (n.excl > 0) { const [x, y] = lerp(n); M.text(ctx, '!', Math.round((x * T - cx) * 2) + 12, Math.round((y * T - cy - 20) * 2), '#e03030', 22, '#fff'); }
       if (Wd.banner) { const b = Wd.banner, a = b.t < 300 ? b.t / 300 : b.t > 2300 ? (2600 - b.t) / 300 : 1, w = M.tw(b.name, 15) + 28; ctx.save(); ctx.globalAlpha = Math.max(0, a); M.panel(ctx, 8, 8 - (1 - a) * 20, w, 30, 'dark'); M.text(ctx, b.name, 22, 14 - (1 - a) * 20, '#fff', 15, '#101820'); ctx.restore(); }
-      const tracked = M.story.missions.find(q => q.id === G.flags.trackedMission && q.status(G) === 1);
-      if (tracked) { M.panel(ctx, 8, 270, 464, 42, 'dark'); M.text(ctx, 'MISSÃO: ' + tracked.name, 18, 275, '#ffe58a', 13, '#101820'); M.wrap('Destino: ' + (tracked.where ? tracked.where(G) : 'Consulte o diário.'), 430, 12).slice(0, 1).forEach((t, i) => M.text(ctx, t, 18, 292 + i * 13, '#fff', 12, '#101820')); }
+      if (M.quests) M.quests.drawHud(ctx, cx, cy);
     },
   };
   Wd.enter = (mapId, x, y, dir) => { Wd.build && !Object.keys(Wd.npcs).length && Wd.build(); Wd.load(mapId, x, y, dir); M.scene = Wd.scene; };

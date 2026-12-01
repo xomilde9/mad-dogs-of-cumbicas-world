@@ -128,7 +128,7 @@
       gaps.forEach(([gx, gy]) => m.fill('walk', gx, gy, 1, 1));
     };
     const gate = (x, y, w, h, need, msg) => {
-      for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) m.dyn.push({ n: 'cone', x: x + k, y: y + j, show: f => nb(f) < need, solid: f => nb(f) < need, msg });
+      for (let j = 0; j < h; j++) for (let k = 0; k < w; k++) m.dyn.push({ n: 'cone', x: x + k, y: y + j, need, show: f => nb(f) < need, solid: f => nb(f) < need, msg });
     };
     const rowHouses = (x0, x1, y, styles, wk) => {
       let x = x0, i = 0;
