@@ -25,4 +25,4 @@ js/battle.js, js/data.js, js/quests.js, js/story.js, js/ui.js, js/world.js, js/m
 - Missões secundárias s4–s9 testadas na rodada anterior; s10 testada por fluxo parcial.
 
 ## Último commit publicado
-Ver `git log` / repositório (atualizado ao fazer push).
+9964296 (main) — https://github.com/xomilde9/mad-dogs-of-cumbicas-world/commit/9964296
