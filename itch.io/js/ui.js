@@ -213,21 +213,21 @@
 
   // ---------- configurações ----------
   UI.settings = () => new Promise(res => {
-    let c = 0; const S = M.settings, names = ['Volume da música', 'Volume dos efeitos', 'Velocidade do texto', 'Minimapa'];
+    let c = 0; const S = M.settings, names = ['Volume da música', 'Volume dos efeitos', 'Velocidade do texto', 'Minimapa', 'Cachorro seguidor', 'Dicas do tutorial'];
     const ov = {
       key(a) {
-        if (a === 'back' || (a === 'ok' && c === 4)) { M.saveSettings(); M.audio.sfx('back'); M.closeOv(ov); res(); return; }
-        if (a === 'ok' && c === 3) { S.minimap = !S.minimap; M.audio.sfx('menu'); return; }
-        if (a === 'up') c = (c + 4) % 5; else if (a === 'down') c = (c + 1) % 5;
+        if (a === 'back' || (a === 'ok' && c === 6)) { M.saveSettings(); M.audio.sfx('back'); M.closeOv(ov); res(); return; }
+        if (a === 'ok' && c >= 3 && c <= 5) { const k = ['minimap', 'follower', 'tips'][c - 3]; S[k] = !S[k]; if (k === 'tips' && S.tips && M.G) M.G.flags.tut = {}; M.audio.sfx('menu'); return; }
+        if (a === 'up') c = (c + 6) % 7; else if (a === 'down') c = (c + 1) % 7;
         else if (a === 'left' || a === 'right') { const d = a === 'left' ? -1 : 1; if (c === 0) S.music = M.clamp(Math.round((S.music + d * .1) * 10) / 10, 0, 1); else if (c === 1) S.sfx = M.clamp(Math.round((S.sfx + d * .1) * 10) / 10, 0, 1); else if (c === 2) S.speed = M.clamp(S.speed + d, 1, 3); else if (c === 3) S.minimap = !S.minimap; M.audio.vol(); M.audio.sfx('menu'); }
         else return; M.audio.sfx('menu');
       },
       draw(ctx) {
         bg(ctx, '#2a3a4a', '#223040'); head(ctx, 'CONFIGURAÇÕES'); M.panel(ctx, 40, 40, 400, 240, 'light');
-        names.forEach((n, i) => { const y = 58 + i * 38; if (c === i) tri(ctx, 54, y + 4); M.text(ctx, n, 72, y, DARK, 15);
-          if (i === 3) { M.text(ctx, S.minimap ? 'LIGADO' : 'DESLIGADO', 260, y, S.minimap ? '#267a36' : '#9a3030', 15); return; }
+        names.forEach((n, i) => { const y = 52 + i * 30; if (c === i) tri(ctx, 54, y + 4); M.text(ctx, n, 72, y, DARK, 15);
+          if (i >= 3) { const on = S[['minimap', 'follower', 'tips'][i - 3]]; M.text(ctx, on ? 'LIGADO' : 'DESLIGADO', 260, y, on ? '#267a36' : '#9a3030', 15); return; }
           const v = i === 0 ? S.music : i === 1 ? S.sfx : (S.speed - 1) / 2; ctx.fillStyle = '#6a6a7a'; ctx.fillRect(260, y + 5, 150, 8); ctx.fillStyle = '#e8a030'; ctx.fillRect(260, y + 5, Math.round(150 * v), 8); if (i === 2) M.text(ctx, ['Lento', 'Normal', 'Rápido'][S.speed - 1], 260, y + 16, '#4a4a5a', 11); });
-        if (c === 4) tri(ctx, 54, 232); M.text(ctx, 'Voltar', 72, 228, DARK, 15); foot(ctx, 'Cima/Baixo: escolher   Esq/Dir: ajustar');
+        if (c === 6) tri(ctx, 54, 236); M.text(ctx, 'Voltar', 72, 232, DARK, 15); foot(ctx, 'Cima/Baixo: escolher   Z: ligar/desligar');
       },
     };
     M.openOv(ov);

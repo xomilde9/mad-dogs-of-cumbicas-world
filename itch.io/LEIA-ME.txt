@@ -19,6 +19,7 @@ M: mapa interativo (selecione um local e aperte Z para rastrear)
 E: rastreador de missão (seta e distância aparecem no jogo)
 Q: diário de missões (abas: andamento, disponíveis, concluídas)
 Tab: menu principal
+Configurações: volume, velocidade do texto, minimapa, cachorro seguidor e dicas do tutorial
 
 NOTAS
 - O jogo usa HTML5 Canvas e JavaScript puro, sem dependências externas.

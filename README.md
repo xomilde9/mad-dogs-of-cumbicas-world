@@ -19,7 +19,7 @@ Abra `index.html` no navegador (Chrome/Edge/Firefox). Funciona offline e direto 
 | Q | diário de missões (abas: andamento, disponíveis, concluídas, principais, secundárias) |
 | Tab | menu principal |
 
-O progresso é salvo no `localStorage` (menu → Salvar, camas, Tia Marlene e ao entrar em portas). Volume, velocidade do texto e o minimapa (canto superior direito) ficam em Configurações.
+O progresso é salvo no `localStorage` (menu → Salvar, camas, Tia Marlene e ao entrar em portas). Volume, velocidade do texto, minimapa, **cachorro seguidor** e **dicas do tutorial** ficam em Configurações (ligar as dicas de novo reinicia o tutorial).
 
 ## O que já funciona
 
@@ -34,6 +34,10 @@ O progresso é salvo no `localStorage` (menu → Salvar, camas, Tia Marlene e ao
 - **Missões v2** (`js/quests.js`): rastreador com A* que respeita paredes, cercas, barreiras de insígnia e portas (mostra o requisito quando a rota está bloqueada), setas e caminho no mundo, minimapa, indicadores `!`/`?` nos NPCs (amarelo = principal, azul = secundária, cinza = indisponível) e 6 novas missões secundárias (Dudu, Seu Tião, Grafite Fantasma, Avistamentos Demoníacos, Filhote Fujão, Marcas da Coleira Negra).
 - Mapa reorganizado por regiões (residencial, centro comercial, praça central, lazer/Parque Linear, Bosque dos Sapos, Grafites, distrito industrial, ginásios, aeroporto, Base) e validador automático (`MD.validate()` no console) de sobreposições, entradas, NPCs, objetivos alcançáveis.
 - Saves antigos são migrados: se a posição salva ficar inválida, Gabe volta para o ponto seguro mais próximo, sem perder progresso.
+- **Tutorial progressivo**: dicas curtas e não bloqueantes (andar, falar, mochila, missões/E, mapa, recrutar, curar, salvar), uma por vez, conforme a mecânica aparece.
+- **Avisos de missão** na tela: nova missão e missão concluída.
+- **Cachorro seguidor**: o primeiro cachorro da equipe acompanha Gabe pelo caminho já percorrido (sem atravessar nada).
+- **Batalhas v2**: demônios com papéis (comum, agressivo, defensivo, veloz, pestilento, confusor, raro, capataz, chefe), golpes carregados, confusão, cura, efeitos visuais e chefes regionais.
 - Música e efeitos chiptune originais (WebAudio).
 
 ## Estrutura

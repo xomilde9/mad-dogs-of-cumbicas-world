@@ -99,13 +99,47 @@
   // Demônios zombeteiros: inimigos sobrenaturais que infestaram Cumbica.
   // Não são recrutáveis; os cães continuam sendo os aliados de Gabe.
   D.DEMON_SP = S('Risonho', 'Demônio Zombeteiro', 'caotico', [58, 62, 48, 56], 0, 'Cumbica Corrompida', 'Cruel', 'Criatura infernal que ri enquanto espalha o caos pelas ruas.', 0, { demon: true });
-  D.makeDemon = (lv, zone) => {
+  Object.assign(D.SPECIES[D.DEMON_SP].look, { c: '#7a3a8a', c2: '#d080e0', ear: 'round', ec: '#4a1a5a', tail: 'whip', len: 20, h: 11, hr: 6, sn: 3 });
+  // golpes exclusivos dos Demônios Zombeteiros (comportamentos diferentes por papel)
+  mv('gargalhada', 'Gargalhada Hipnótica', 'caotico', 0, 100, 10, 'sound', { k: 'confuse', ch: 100 }, 'A risada gruda na cabeça e deixa o rival confuso.');
+  mv('zombaria', 'Zombaria', 'caotico', 30, 100, 20, 'sound', { k: 'stat', s: 'atk', n: -1, who: 'foe', ch: 100 }, 'Humilha tanto que tira a vontade de lutar. Reduz ATAQUE.');
+  mv('risoVeloz', 'Risada Veloz', 'veloz', 38, 100, 20, 'jump', null, 'Aparece, ri e some. Sempre age primeiro.', 1);
+  mv('escudoRiso', 'Escudo de Risos', 'guardiao', 0, 100, 3, 'guard', { k: 'stat', s: 'def', n: 2, who: 'self', ch: 100 }, 'Ri até virar couraça. DEFESA sobe muito.');
+  mv('curaSombria', 'Cura Sombria', 'noturno', 0, 100, 3, 'guard', { k: 'heal', f: 0.3, who: 'self' }, 'Absorve a própria sombra e recupera 30% do HP.');
+  mv('riscoMaldito', 'Risada Maldita', 'noturno', 0, 100, 12, 'stare', { k: 'stat', s: 'spd', n: -1, who: 'foe', ch: 100 }, 'Dá um calafrio nas patas. Reduz VELOCIDADE.');
+  mv('berroZomb', 'Berro Zombeteiro', 'caotico', 50, 100, 15, 'sound', { k: 'fear', ch: 35 }, 'Berro de arrepiar. Pode assustar.');
+  mv('pancadaInf', 'Pancada Infernal', 'bruto', 75, 92, 10, 'charge', { k: 'recoil', f: 0.15 }, 'Pancada com toda a maldade acumulada.');
+  mv('acumular', 'Acumular Risadas', 'caotico', 0, 100, 30, 'guard', { k: 'charge', who: 'self' }, 'O chefe junta energia. O PRÓXIMO golpe será devastador!');
+  mv('golpeFinal', 'Gargalhada Final', 'caotico', 88, 100, 30, 'chaos', null, 'Golpe devastador. Só vem depois de uma preparação.');
+  // papéis: mult = multiplicador de HP/ATQ/DEF/VEL; ia = comportamento no combate
+  D.DEMON_ROLES = {
+    comum:     { nome: null,             mult: [1, 1, 1, 1],           moves: ['mordida', 'latido', 'fuga', 'rosnado'], ia: 'comum', xp: 1, money: 1, hue: 0 },
+    agressivo: { nome: 'Brutamontes',    mult: [1.05, 1.3, .85, 1],     moves: ['pancadaInf', 'mordida', 'berroZomb', 'derrubada'], ia: 'agressivo', xp: 1.15, money: 1.1, hue: -25 },
+    defensivo: { nome: 'Casca-Grossa',   mult: [1.15, .9, 1.12, .85],  moves: ['escudoRiso', 'curaSombria', 'berroZomb', 'mordida'], ia: 'defensivo', xp: 1.2, money: 1.2, hue: 140 },
+    veloz:     { nome: 'Relâmpago',      mult: [.85, 1.05, .85, 1.5],   moves: ['risoVeloz', 'pulo', 'surpresa', 'rasteira'], ia: 'veloz', xp: 1.15, money: 1.1, hue: 60 },
+    pestilento:{ nome: 'Pestilento',     mult: [1, .95, 1, 1],          moves: ['zombaria', 'riscoMaldito', 'berroZomb', 'mordida'], ia: 'debuff', xp: 1.25, money: 1.2, hue: 200 },
+    confusor:  { nome: 'Hipnotizador',   mult: [.95, 1, 1, 1.1],        moves: ['gargalhada', 'fuga', 'berroZomb', 'truque'], ia: 'confusor', xp: 1.3, money: 1.3, hue: 280 },
+    raro:      { nome: 'Dourado',        mult: [1.3, 1.25, 1.25, 1.25], moves: ['gargalhada', 'pancadaInf', 'curaSombria', 'risoVeloz'], ia: 'comum', xp: 2.5, money: 3, hue: 330, raro: true },
+    miniboss:  { nome: 'Capataz',        mult: [1.5, 1.15, 1.1, 1],     moves: ['acumular', 'golpeFinal', 'zombaria', 'pancadaInf'], ia: 'boss', xp: 2, money: 2.5, hue: 15, boss: true },
+    chefe:     { nome: 'Rei',            mult: [2.0, 1.15, 1.15, 1.05], moves: ['acumular', 'golpeFinal', 'gargalhada', 'curaSombria'], ia: 'boss', xp: 3, money: 4, hue: 340, boss: true },
+  };
+  D.pickDemonRole = (badges, enc) => {
+    const r = Math.random(), b = badges || 0;
+    if (r < .04 + b * .003) return 'raro';
+    const pool = ['comum', 'comum', 'agressivo', 'defensivo', 'veloz'];
+    if (b >= 1) pool.push('pestilento'); if (b >= 3) pool.push('confusor', 'agressivo'); if (b >= 5) pool.push('defensivo', 'veloz', 'confusor');
+    return pool[Math.floor(Math.random() * pool.length)];
+  };
+  D.makeDemon = (lv, zone, role) => {
+    role = role || 'comum'; const R = D.DEMON_ROLES[role] || D.DEMON_ROLES.comum;
     const d = D.makeDog(D.DEMON_SP, lv);
-    d.kind = 'demon';
-    const names = zone === 'Industrial' ? ['Sucata Risonha', 'Ferro-Velho'] : zone === 'Viela' ? ['Risada do Beco', 'Zombeteiro'] : ['Risonho', 'Diabrete de Cumbica'];
-    d.name = names[Math.floor(Math.random() * names.length)];
-    d.trust = 0;
-    return d;
+    d.kind = 'demon'; d.role = role; d.ia = R.ia; d.mult = R.mult.slice(); d.xpMult = R.xp; d.moneyMult = R.money; d.hue = R.hue; d.boss = !!R.boss;
+    const names = zone === 'industrial' || zone === 'Industrial' ? ['Sucata', 'Ferro-Velho'] : zone === 'grafites' || zone === 'Viela' ? ['Risada do Beco', 'Zombeteiro'] : ['Risonho', 'Diabrete'];
+    d.name = names[Math.floor(Math.random() * names.length)] + (R.nome ? ' ' + R.nome : '');
+    // golpes do papel (o papel "comum" usa golpes básicos + um do nível)
+    const moves = R.moves.slice(0, role === 'comum' ? 2 + (lv >= 12 ? 1 : 0) + (lv >= 24 ? 1 : 0) : 4);
+    d.moves = moves.map(id => ({ id, pp: D.MOVES[id].pp }));
+    d.trust = 0; d.hp = D.stats(d).hp; return d;
   };
   D.PLAYABLE_WILD = D.SPECIES.filter(s => s && s.rec > 0);
 
@@ -139,8 +173,8 @@
     d.hp = D.stats(d).hp; return d;
   };
   D.stats = (d) => {
-    const b = D.SPECIES[d.sp].base, lv = d.lv, f = (v) => Math.floor(2 * v * lv / 100) + 5;
-    return { hp: Math.floor(2 * b.hp * lv / 100) + lv + 10, atk: f(b.atk), def: f(b.def), spd: f(b.spd) };
+    const b = D.SPECIES[d.sp].base, lv = d.lv, f = (v) => Math.floor(2 * v * lv / 100) + 5, m = d.mult || [1, 1, 1, 1];
+    return { hp: Math.floor((Math.floor(2 * b.hp * lv / 100) + lv + 10) * m[0]), atk: Math.floor(f(b.atk) * m[1]), def: Math.floor(f(b.def) * m[2]), spd: Math.floor(f(b.spd) * m[3]) };
   };
   D.stageMul = (n) => n >= 0 ? (2 + n) / 2 : 2 / (2 - n);
   D.baseXp = (sp) => Math.floor((sp.base.hp + sp.base.atk + sp.base.def + sp.base.spd) / 3.2);
@@ -149,7 +183,7 @@
   // ---------- recrutamento ----------
   D.recruitChance = (d, itemId) => {
     const sp = D.SPECIES[d.sp], it = D.ITEMS[itemId], mx = D.stats(d).hp;
-    const hpF = 1 - 0.65 * (d.hp / mx), lvF = M.clamp(1.2 - d.lv / 50, 0.45, 1.1), trF = 1 + (d.trust || 0) / 100;
+    const hpF = 1 - 0.45 * (d.hp / mx), lvF = M.clamp(1.2 - d.lv / 50, 0.45, 1.1), trF = 1 + (d.trust || 0) / 60;
     let pm = 1; const p = sp.pers;
     if (p === 'Guloso' && ['petisco', 'racao', 'biscoito'].includes(itemId)) pm = 1.5;
     if (p === 'Brincalhão') pm = itemId === 'brinquedo' ? 2 : 1;

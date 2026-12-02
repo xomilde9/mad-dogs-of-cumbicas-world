@@ -71,7 +71,7 @@
     setf(flag); M.audio.sfx('item'); await M.say(null, text);
     if (fl('dem1') && fl('dem2') && fl('dem3') && !fl('s7_done')) {
       setf('s7_done'); await M.say(null, 'As três pegadas formam um triângulo... e um riso rouco ecoa. Um Demônio Zombeteiro pula do escuro!');
-      const lv = Math.max(10, 8 + nb() * 3), demon = D.makeDemon(lv, nb() >= 5 ? 'industrial' : 'cidade');
+      const lv = Math.max(10, 8 + nb() * 3), demon = D.makeDemon(lv, nb() >= 5 ? 'industrial' : 'cidade', 'pestilento');
       const r = await M.battle({ foes: [demon], wild: true, noRecruit: true, bg: 'rua' });
       if (r === 'lose') { await Wd.blackout(); return; } await M.fadeIn(250); M.audio.play('cumbica');
       await give([['coleira', 1], ['racao', 3]], 300, 'O demônio fugiu deixando pra trás um pacote. Gabe ganhou 1x Coleira de Confiança, 3x Ração Premium e R$ 300!');
@@ -140,6 +140,26 @@
     loc: () => { if (!fl('s9_acc') || (fl('s9_c1') && fl('s9_c2'))) return pt(npcPos('guarda1'), 'Guarda Cabral'); const c = [['s9_c1', SP.cl1, 'Marca perto da Praça Vicente'], ['s9_c2', SP.cl2, 'Marca na Cidade Jardim']].filter(a => !fl(a[0])).map(a => ({ x: a[1][0], y: a[1][1], label: a[2], map: 'cumbica' })); return nearestOf(c); }, marks: [{ npc: 'guarda1', k: 'offer', when: () => !fl('s9_acc') && nb() >= 3 }, { npc: 'guarda1', k: 'ready', when: () => fl('s9_c1') && fl('s9_c2') && !fl('s9_done') }, { npc: 'guarda1', k: 'locked', when: () => fl('starter') && nb() < 3 && nb() >= 1 }] });
   // missões novas usam "reward"; as antigas usam "reward" também (campo único)
   S.missions.forEach(q => { if (!q.reward) q.reward = '—'; q.where = q.where || (() => { const l = q.loc && q.loc(M.G); return l ? l.label : 'Sem local fixo'; }); });
+
+  // ---------- minibosses e chefes regionais (Demônios Zombeteiros) ----------
+  D.SP.risonho = D.DEMON_SP;
+  const demonLook = L('#7a3a8a', '#222', 'short', '#5a2a6a', '#321a44');
+  const BOSSES = [
+    { id: 'boss_bosque', flag: 'boss1', name: 'Capataz do Bosque', role: 'miniboss', lv: 15, at: [30, 9], zone: 'bosque', bg: 'campo', need: 1, reward: [['coleira', 1], ['racaoR', 3]], money: 600, label: 'Capataz do Bosque dos Sapos', taunt: 'HAHAHA! Esse Bosque é meu! Cada sapo paga pedágio!', win: 'Tá bom, tá bom! Saio do Bosque... mas o Rei Risonho vai rir por último!' },
+    { id: 'boss_industrial', flag: 'boss2', name: 'Capataz da Sucata', role: 'miniboss', lv: 31, at: [66, 83], zone: 'industrial', bg: 'industrial', need: 5, reward: [['coleira', 2], ['lasanhaPifPaf', 2]], money: 1500, label: 'Capataz do Distrito Industrial', taunt: 'Sucata, ferrugem e RISADA! Ninguém passa pela minha oficina!', win: 'Minha sucata... desmontada por um cachorrinho!' },
+    { id: 'boss_vila', flag: 'boss3', name: 'Rei Risonho', role: 'chefe', lv: 37, at: [92, 70], zone: 'vila', bg: 'noite', need: 6, reward: [['coleira', 3], ['osso', 2], ['lasanhaPifPaf', 3]], money: 3000, label: 'Rei Risonho da Vila Nova', taunt: 'Sou o Rei Risonho! Meu riso derruba muralha, cão e coroa!', win: 'Impossível! Ninguém sobrevive à minha Gargalhada Final... exceto quem não tem medo de rir de volta.' },
+  ];
+  for (const b of BOSSES) {
+    addNpc(b.id, b.name, b.at[0], b.at[1], 'down', demonLook, { dog: 'risonho', hue: D.DEMON_ROLES[b.role].hue, fixed: true, when: () => nb() >= b.need && !fl(b.flag), t: async (n) => {
+      await M.say(n.name, b.taunt); await M.say(null, b.role === 'chefe' ? 'Chefe regional! Ele vai preparar a Gargalhada Final: quando ele acumular risadas, cure ou troque de cachorro!' : 'Capataz! De tempos em tempos ele acumula risadas para um golpe devastador.');
+      const d = D.makeDemon(b.lv, b.zone, b.role); d.name = b.name;
+      const r = await M.battle({ foes: [d], wild: true, noRecruit: true, bg: b.bg, boss: true });
+      if (r === 'lose') { await Wd.blackout(); return; } await M.fadeIn(250); M.audio.play(Wd.map().music || 'cumbica');
+      if (r !== 'win') return; setf(b.flag); await M.say(n.name, b.win); await give(b.reward, b.money, `Recompensa: R$ ${b.money} e itens para a matilha!`);
+    } });
+  }
+  mk('s10', 'Os Chefes de Região', 'Demônios Zombeteiros mais fortes dominam três regiões de Cumbica. Enfrente os capatazes e o Rei Risonho.', { giver: 'Cumbica inteira', req: () => nb() >= 1 ? null : 'Tenha 1 insígnia.', obj: () => fl('boss1') && fl('boss2') && fl('boss3') ? 'Os três chefes foram expulsos.' : `Chefes: Bosque (${fl('boss1') ? 'ok' : nb() >= 1 ? 'falta' : 'bloqueado'}), Indústria (${fl('boss2') ? 'ok' : nb() >= 5 ? 'falta' : 'requer 5 insígnias'}), Vila Nova (${fl('boss3') ? 'ok' : nb() >= 6 ? 'falta' : 'requer 6 insígnias'}).`, status: () => fl('boss1') && fl('boss2') && fl('boss3') ? 2 : nb() >= 1 ? 1 : 0, prog: () => `${['boss1', 'boss2', 'boss3'].filter(fl).length}/3`, reward: 'Coleiras, Lasanhas, Ossos e até R$ 3000',
+    loc: () => { const c = BOSSES.filter(b => !fl(b.flag) && nb() >= b.need).map(b => { const n = npcPos(b.id); return { x: n[0], y: n[1], label: b.label, map: 'cumbica' }; }); return nearestOf(c) || null; } });
 
   // ---------- regiões ----------
   const REG = [[23, 2, 46, 28, 'Bosque dos Sapos'], [25, 49, 33, 54, 'Base dos Mad Dogs'], [11, 63, 23, 72, 'Caminho dos Grafites'], [4, 78, 21, 91, 'Lazer: Parque Linear'], [36, 64, 47, 72, 'Lazer: Praça Benjamim'], [35, 43, 47, 58, 'Praça Central (Cummins)'],
@@ -302,7 +322,42 @@
     const info = Q.info(); if (info && info.map === 'cumbica' && !info.noLoc) { let [a, b] = pos(info.gx, info.gy); a = Math.max(x0 + 2, Math.min(x0 + w - 6, a)); b = Math.max(y0 + 2, Math.min(y0 + h - 6, b)); const pulse = Math.floor(performance.now() / 350) % 2; ctx.fillStyle = '#101018'; ctx.fillRect(a - 2, b - 2, 8, 8); ctx.fillStyle = pulse ? '#ff5fa8' : '#ffd0e8'; ctx.fillRect(a - 1, b - 1, 6, 6); }
     dot(p.x, p.y, '#ffffff', 4); ctx.restore();
   };
-  M.settings.minimap = M.settings.minimap !== false;
+  M.settings.minimap = M.settings.minimap !== false; M.settings.follower = M.settings.follower !== false; M.settings.tips = M.settings.tips !== false;
+  // ---------- tutorial progressivo + avisos de missão (não bloqueiam o jogo) ----------
+  const notes = []; let noteT = 0, lastNow = 0, tipCur = null, tipT = 0, stepsWalked = 0, lastPos = '';
+  Q.notify = (text, kind) => { notes.push({ text, kind: kind || 'info' }); };
+  const TIPS = [
+    { id: 'move', text: 'Use WASD ou as setas para andar pelas ruas de Cumbica.', when: () => true, done: () => stepsWalked >= 8 },
+    { id: 'talk', text: 'Fique de frente para alguém e aperte Z, Enter ou Espaço para falar. Procure o Zé (marca "!").', when: () => stepsWalked >= 8 && !M.G.flags.starter, done: () => !!M.G.flags.starter },
+    { id: 'bag', text: 'Aperte I para abrir a Mochila: petiscos, água e itens de cura ficam lá.', when: () => !!M.G.flags.starter, done: (a) => a > 7000 },
+    { id: 'quest', text: 'Aperte Q para ver as missões. A seta rosa e o minimapa levam ao destino; E rastreia a missão escolhida.', when: () => M.G.flags.tut && M.G.flags.tut.bag, done: (a) => a > 9000 },
+    { id: 'map', text: 'Aperte M para abrir o mapa de Cumbica: lojas, ginásios e missões aparecem marcados.', when: () => M.G.flags.tut && M.G.flags.tut.quest, done: (a) => a > 7000 },
+    { id: 'recruit', text: 'Em batalha, Petisco aumenta a confiança. Com confiança alta, o cachorro selvagem vira amigo — sem violência.', when: () => M.G.flags.tut && M.G.flags.tut.map, done: (a) => a > 9000 },
+    { id: 'heal', text: 'Time ferido? Use poções na Mochila, descanse em casa (cama) ou procure a Marlene.', when: () => M.G.party && M.G.party.some(d => d.hp < d.mhp * 0.5), done: (a) => a > 8000 },
+    { id: 'save', text: 'Esc abre o menu: escolha Salvar para guardar o progresso. O jogo também salva sozinho.', when: () => (M.G.badges || []).length >= 1 || stepsWalked > 400, done: (a) => a > 8000 },
+  ];
+  const drawNotes = (ctx) => {
+    const now = performance.now(), dt = Math.min(100, now - (lastNow || now)); lastNow = now; const G = M.G; if (!G) return;
+    G.flags.tut = G.flags.tut || {}; const TUT = G.flags.tut;
+    const key = Wd.p ? Wd.mapId + ',' + Wd.p.x + ',' + Wd.p.y : ''; if (key !== lastPos) { if (lastPos && Wd.p && !Wd.busy) stepsWalked++; lastPos = key; }
+    // avisos de missão: nova / concluída
+    const st = G.flags.mst = G.flags.mst || null;
+    if (!st) { G.flags.mst = {}; for (const q of S.missions) G.flags.mst[q.id] = q.status(G); }
+    else for (const q of S.missions) { const s = q.status(G), o = st[q.id]; if (o === undefined) { st[q.id] = s; continue; } if (s !== o) { st[q.id] = s; if (s === 1 && o === 0) Q.notify('Nova missão: ' + q.name, 'new'); else if (s === 2) Q.notify('Missão concluída: ' + q.name, 'done'); } }
+    if (G.flags.trackedMission && lastTrack !== G.flags.trackedMission) { lastTrack = G.flags.trackedMission; }
+    // fila de avisos
+    if (notes.length && noteT <= 0 && !noteCur) { noteCur = notes.shift(); noteT = 3200; }
+    if (noteCur) { noteT -= dt; const a = Math.min(1, noteT / 300, (3200 - noteT) / 250 + 0.01), w = Math.min(440, M.tw(noteCur.text, 14) + 30);
+      ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, a)); M.panel(ctx, (480 - w) / 2, 232, w, 30, 'dark'); M.text(ctx, noteCur.text, (480 - w) / 2 + 15, 239, noteCur.kind === 'done' ? '#9bf0a8' : noteCur.kind === 'new' ? '#ffe58a' : '#fff', 14, '#101820'); ctx.restore();
+      if (noteT <= 0) noteCur = null; }
+    // dica de tutorial (uma por vez, abaixo dos avisos)
+    if (!M.settings.tips) tipCur = null; else if (!tipCur && !Wd.busy) { const t = TIPS.find(x => !TUT[x.id] && x.when()); if (t) { tipCur = t; tipT = 0; } }
+    if (tipCur && !Wd.busy) { tipT += dt; const t = tipCur, lines = M.wrap('DICA: ' + t.text, 330, 12), h = 14 + lines.length * 15;
+      if (TUT[t.id] || t.done(tipT) || Wd.mapId !== 'cumbica' && t.id === 'move') { TUT[t.id] = 1; tipCur = null; }
+      else { ctx.save(); ctx.globalAlpha = Math.min(1, tipT / 300); const y = 44; M.panel(ctx, 8, y, 350, h, 'dark'); lines.forEach((l, i) => M.text(ctx, l, 18, y + 6 + i * 15, '#cfeaff', 12, '#101820')); ctx.restore(); } }
+  };
+  let noteCur = null, lastTrack = null;
+  const baseHud = Q.drawHud; Q.drawHud = (ctx, cx, cy) => { baseHud(ctx, cx, cy); drawNotes(ctx); };
 
 
   // ---------- validação de missões (acrescenta ao M.validate do mapa) ----------
@@ -314,7 +369,7 @@
       for (const n of [0, 2, 5, 8]) { G.flags = { badges: n, starter: 1 }; if (n >= 6) G.flags.chave = 1; if (n >= 5) G.flags.peca = 0;
         for (const q of S.missions) {
           if (!q.loc) { r.errors.push({ map: 'missões', msg: `missão ${q.id} sem localização`, x: 0, y: 0 }); continue; }
-          const l = q.loc(G); if (!l) { if (!['s1', 's2', 's3'].includes(q.id) || n === 0) r.errors.push({ map: 'missões', msg: `missão ${q.id} sem alvo (badges ${n})`, x: 0, y: 0 }); continue; }
+          const l = q.loc(G); if (!l) { if (!(q.req && q.req(G))) r.errors.push({ map: 'missões', msg: `missão ${q.id} sem alvo (badges ${n})`, x: 0, y: 0 }); continue; }
           const m = MAPS[l.map]; if (!m) { r.errors.push({ map: 'missões', msg: `missão ${q.id}: mapa ${l.map} inexistente`, x: 0, y: 0 }); continue; }
           const a = Q.astar(m, m.start[0], m.start[1], l.x, l.y, true); if (!a) r.errors.push({ map: 'missões', msg: `objetivo inalcançável: ${q.id} → ${l.label}`, x: l.x, y: l.y });
           if (l.inner) { const mi = MAPS[l.inner.map]; if (!mi || !Q.astar(mi, mi.start[0], mi.start[1], l.inner.x, l.inner.y, true)) r.errors.push({ map: 'missões', msg: `objetivo interno inalcançável: ${q.id}`, x: l.inner.x, y: l.inner.y }); }
