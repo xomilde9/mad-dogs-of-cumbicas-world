@@ -111,7 +111,7 @@
   // ---------- carregar mapa ----------
   Wd.load = (mapId, x, y, dir) => {
     Wd.mapId = mapId; const m = M.maps[mapId]; m.render();
-    Wd.p = { x, y, dir: dir || 'down', mv: null, fr: 0, px: x, py: y }; M.G.map = mapId;
+    Wd.p = { x, y, dir: dir || 'down', mv: null, fr: 0, px: x, py: y }; M.G.map = mapId; Wd.fol = { x, y, dir: dir || 'down', mv: null, fr: 0 };
     for (const n of (Wd.npcs[mapId] || [])) { // ninguém fica em cima do jogador ao chegar
       if (n.mv) { n.x = n.mv.tx; n.y = n.mv.ty; n.mv = null; }
       if (n.x === x && n.y === y) { const sp = freeSpot(m, x, y, n); n.x = sp[0]; n.y = sp[1]; }
@@ -219,6 +219,7 @@
     const p = Wd.p, [dx, dy] = DIRS[dir], tx = p.x + dx, ty = p.y + dy; p.dir = dir; const s = solidAt(tx, ty, 'p');
     if (s) { if (typeof s === 'object' && s.msg && Wd.bump <= 0) { Wd.bump = 1500; Wd.run(() => M.say(null, s.msg)); } else if (Wd.bump <= 0 && !s.msg) { Wd.bump = 250; M.audio.sfx('bump'); } return; }
     p.prev = [p.x, p.y]; p.mv = { fx: p.x, fy: p.y, tx, ty, t: 0 }; p.x = tx; p.y = ty;
+    const f = Wd.fol; if (f) { const px = p.prev[0], py = p.prev[1]; if (Math.abs(f.x - px) + Math.abs(f.y - py) > 2) { f.x = px; f.y = py; f.mv = null; } else if (f.x !== px || f.y !== py) { f.dir = px > f.x ? 'right' : px < f.x ? 'left' : py > f.y ? 'down' : 'up'; f.mv = { fx: f.x, fy: f.y, tx: px, ty: py, t: 0 }; f.x = px; f.y = py; } }
   };
   Wd.run = async (fn) => { if (Wd.busy) return; Wd.busy = true; try { await fn(); } catch (e) { console.error(e); } finally { Wd.busy = false; if (M.G && M.Save) M.Save.save(); } };
 
@@ -242,6 +243,7 @@
       // jogador
       if (p.mv) { p.mv.t += dt; p.fr = Math.floor(p.mv.t / (STEP_MS / 2)) % 2 + 1; if (p.mv.t >= STEP_MS) { const prev = p.prev; p.mv = null; p.fr = 0; p.px = p.x; p.py = p.y; Wd.run(async () => { await onStep(prev); }); if (!Wd.busy) { } } }
       else if (!Wd.busy && !hasOv) { for (const d of ['up', 'down', 'left', 'right']) if (M.held[d]) { Wd.step(d); break; } }
+      { const f = Wd.fol; if (f && f.mv) { f.mv.t += dt; f.fr = Math.floor(f.mv.t / (STEP_MS / 2)) % 2 + 1; if (f.mv.t >= STEP_MS) { f.mv = null; f.fr = 0; } } }
       // NPCs
       for (const n of npcsHere()) {
         if (n.excl > 0) n.excl -= dt;
@@ -262,8 +264,10 @@
       for (const d of m.dyn) if (d.show && d.show(G.flags) && d.x * T + T > cx && d.x * T < cx + vw && d.y * T + T > cy && d.y * T < cy + vh) ctx.drawImage(SP.objs[d.n].c, d.x * T, d.y * T);
       if (M.quests) M.quests.drawWorld(ctx, cx, cy);
       const list = []; for (const n of npcsHere()) { const [x, y] = lerp(n); list.push({ y, n, x }); } list.push({ y: ppx === undefined ? 0 : ppy, pl: 1, x: ppx });
+      { const f = Wd.fol, d0 = G.party && G.party[0]; if (f && d0 && M.settings.follower !== false && D.SPECIES[d0.sp] && !(f.x === p.x && f.y === p.y && !p.mv && !f.mv)) { const [fx, fy] = lerp(f); list.push({ y: fy, fol: f, x: fx, sp: D.SPECIES[d0.sp] }); } }
       list.sort((a, b) => a.y - b.y);
       for (const e of list) {
+        if (e.fol) { ctx.drawImage(SP.dogSmall(e.sp, e.fol.dir, e.fol.fr), Math.round(e.x * T) - 8, Math.round(e.y * T) - 32); continue; }
         if (e.pl) { ctx.drawImage(SP.person(SP.GABE, p.dir, p.fr), Math.round(e.x * T) - 8, Math.round(e.y * T) - 32); continue; }
         const n = e.n, ex = Math.round(e.x * T), ey = Math.round(e.y * T);
         if (n.dog) { if (n.hue) ctx.filter = `hue-rotate(${n.hue}deg) saturate(1.3)`; ctx.drawImage(SP.dogSmall(D.SPECIES[D.SP[n.dog]], n.dir, n.fr || 0), ex - 8, ey - 32); ctx.filter = 'none'; } else ctx.drawImage(SP.person(n.look, n.dir, n.fr || 0), ex - 8, ey - 32);

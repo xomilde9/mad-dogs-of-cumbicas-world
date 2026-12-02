@@ -322,7 +322,42 @@
     const info = Q.info(); if (info && info.map === 'cumbica' && !info.noLoc) { let [a, b] = pos(info.gx, info.gy); a = Math.max(x0 + 2, Math.min(x0 + w - 6, a)); b = Math.max(y0 + 2, Math.min(y0 + h - 6, b)); const pulse = Math.floor(performance.now() / 350) % 2; ctx.fillStyle = '#101018'; ctx.fillRect(a - 2, b - 2, 8, 8); ctx.fillStyle = pulse ? '#ff5fa8' : '#ffd0e8'; ctx.fillRect(a - 1, b - 1, 6, 6); }
     dot(p.x, p.y, '#ffffff', 4); ctx.restore();
   };
-  M.settings.minimap = M.settings.minimap !== false;
+  M.settings.minimap = M.settings.minimap !== false; M.settings.follower = M.settings.follower !== false; M.settings.tips = M.settings.tips !== false;
+  // ---------- tutorial progressivo + avisos de missão (não bloqueiam o jogo) ----------
+  const notes = []; let noteT = 0, lastNow = 0, tipCur = null, tipT = 0, stepsWalked = 0, lastPos = '';
+  Q.notify = (text, kind) => { notes.push({ text, kind: kind || 'info' }); };
+  const TIPS = [
+    { id: 'move', text: 'Use WASD ou as setas para andar pelas ruas de Cumbica.', when: () => true, done: () => stepsWalked >= 8 },
+    { id: 'talk', text: 'Fique de frente para alguém e aperte Z, Enter ou Espaço para falar. Procure o Zé (marca "!").', when: () => stepsWalked >= 8 && !M.G.flags.starter, done: () => !!M.G.flags.starter },
+    { id: 'bag', text: 'Aperte I para abrir a Mochila: petiscos, água e itens de cura ficam lá.', when: () => !!M.G.flags.starter, done: (a) => a > 7000 },
+    { id: 'quest', text: 'Aperte Q para ver as missões. A seta rosa e o minimapa levam ao destino; E rastreia a missão escolhida.', when: () => M.G.flags.tut && M.G.flags.tut.bag, done: (a) => a > 9000 },
+    { id: 'map', text: 'Aperte M para abrir o mapa de Cumbica: lojas, ginásios e missões aparecem marcados.', when: () => M.G.flags.tut && M.G.flags.tut.quest, done: (a) => a > 7000 },
+    { id: 'recruit', text: 'Em batalha, Petisco aumenta a confiança. Com confiança alta, o cachorro selvagem vira amigo — sem violência.', when: () => M.G.flags.tut && M.G.flags.tut.map, done: (a) => a > 9000 },
+    { id: 'heal', text: 'Time ferido? Use poções na Mochila, descanse em casa (cama) ou procure a Marlene.', when: () => M.G.party && M.G.party.some(d => d.hp < d.mhp * 0.5), done: (a) => a > 8000 },
+    { id: 'save', text: 'Esc abre o menu: escolha Salvar para guardar o progresso. O jogo também salva sozinho.', when: () => (M.G.badges || []).length >= 1 || stepsWalked > 400, done: (a) => a > 8000 },
+  ];
+  const drawNotes = (ctx) => {
+    const now = performance.now(), dt = Math.min(100, now - (lastNow || now)); lastNow = now; const G = M.G; if (!G) return;
+    G.flags.tut = G.flags.tut || {}; const TUT = G.flags.tut;
+    const key = Wd.p ? Wd.mapId + ',' + Wd.p.x + ',' + Wd.p.y : ''; if (key !== lastPos) { if (lastPos && Wd.p && !Wd.busy) stepsWalked++; lastPos = key; }
+    // avisos de missão: nova / concluída
+    const st = G.flags.mst = G.flags.mst || null;
+    if (!st) { G.flags.mst = {}; for (const q of S.missions) G.flags.mst[q.id] = q.status(G); }
+    else for (const q of S.missions) { const s = q.status(G), o = st[q.id]; if (o === undefined) { st[q.id] = s; continue; } if (s !== o) { st[q.id] = s; if (s === 1 && o === 0) Q.notify('Nova missão: ' + q.name, 'new'); else if (s === 2) Q.notify('Missão concluída: ' + q.name, 'done'); } }
+    if (G.flags.trackedMission && lastTrack !== G.flags.trackedMission) { lastTrack = G.flags.trackedMission; }
+    // fila de avisos
+    if (notes.length && noteT <= 0 && !noteCur) { noteCur = notes.shift(); noteT = 3200; }
+    if (noteCur) { noteT -= dt; const a = Math.min(1, noteT / 300, (3200 - noteT) / 250 + 0.01), w = Math.min(440, M.tw(noteCur.text, 14) + 30);
+      ctx.save(); ctx.globalAlpha = Math.max(0, Math.min(1, a)); M.panel(ctx, (480 - w) / 2, 232, w, 30, 'dark'); M.text(ctx, noteCur.text, (480 - w) / 2 + 15, 239, noteCur.kind === 'done' ? '#9bf0a8' : noteCur.kind === 'new' ? '#ffe58a' : '#fff', 14, '#101820'); ctx.restore();
+      if (noteT <= 0) noteCur = null; }
+    // dica de tutorial (uma por vez, abaixo dos avisos)
+    if (!M.settings.tips) tipCur = null; else if (!tipCur && !Wd.busy) { const t = TIPS.find(x => !TUT[x.id] && x.when()); if (t) { tipCur = t; tipT = 0; } }
+    if (tipCur && !Wd.busy) { tipT += dt; const t = tipCur, lines = M.wrap('DICA: ' + t.text, 330, 12), h = 14 + lines.length * 15;
+      if (TUT[t.id] || t.done(tipT) || Wd.mapId !== 'cumbica' && t.id === 'move') { TUT[t.id] = 1; tipCur = null; }
+      else { ctx.save(); ctx.globalAlpha = Math.min(1, tipT / 300); const y = 44; M.panel(ctx, 8, y, 350, h, 'dark'); lines.forEach((l, i) => M.text(ctx, l, 18, y + 6 + i * 15, '#cfeaff', 12, '#101820')); ctx.restore(); } }
+  };
+  let noteCur = null, lastTrack = null;
+  const baseHud = Q.drawHud; Q.drawHud = (ctx, cx, cy) => { baseHud(ctx, cx, cy); drawNotes(ctx); };
 
 
   // ---------- validação de missões (acrescenta ao M.validate do mapa) ----------
