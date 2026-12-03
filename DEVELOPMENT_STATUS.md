@@ -10,19 +10,19 @@ Nada em andamento. Próximo passo sugerido: playtest humano completo e ajustes f
 js/battle.js, js/data.js, js/quests.js, js/story.js, js/ui.js, js/world.js, js/main.js, index.html (cache-bust), README.md, itch.io/*.
 
 ## Testes realizados (Chrome real via Playwright, headless)
-- Tutorial: dicas aparecem em campo, somem em diálogos; aviso "Missão concluída" aparece (screenshot verificado).
-- Cachorro seguidor: segue um tile atrás, animado, ordenado por profundidade; reset em troca de mapa; opção ligar/desligar.
-- Campanha simulada por bot (itens de cura, níveis próximos aos líderes, sem time máximo): 8 ginásios + auxiliares + Capitã Bia vencidos; Valdemar ~50% com bot ingênuo a lv43.
-- Missões principais m1, m2, m4 concluídas na simulação; m5 depende de vencer Valdemar. Validador de mapa/missões: 0 erros, 0 avisos.
-- Cena Rica Games/Johnny/Gyro: executa até o fim, Johnny se arrasta 6 tiles livres, Gyro permanece.
-- Karaokê: Miku/John, pombo voa, rouba a peruca e bica; flags corretas.
-- Save: gravar, recarregar página, migrar save antigo (campos novos ausentes, posição inválida) sem perder party/dinheiro/itens/insígnias. Chave `mdcw_save_v1` intacta.
+- Campanha contínua por bot (novo jogo → 4 ginásios → save → recarregar página → estado idêntico → ginásios 5–8 → Capitã Bia). Final: com time variado nv44 o Valdemar cai, m5 vira concluída, save/load pós-jogo OK, rastreador sem alvo fantasma.
+- Missões secundárias s4–s10: todas concluídas andando pelo rastreador A* (colisões respeitadas). Recrutamento da s8 foi simulado (stub).
+- Seguidor: 250 passos aleatórios em rua e casa, nunca em tile sólido, distância ≤1; troca de líder muda o sprite.
+- UI: menu principal cortado, nomes longos sobrepondo HP (Equipe/Canil), Resumo (nome/PP/Personalidade) — corrigidos e conferidos em screenshot.
+- Performance: 60 fps, pior frame 20 ms, heap ~8 MB. Áudio: chamadas de sfx sem erro (não ouvido).
+- Build itch.io: abre via http e via file://, sem erros, validador 0 erros.
+- Save: chave `mdcw_save_v1` intacta, migração de save antigo OK.
 
 ## Problemas conhecidos / pendências reais
-- Não houve playthrough humano; o bot não usa troca estratégica nem todos os itens.
-- Áudio testado apenas por ausência de erros (sem ouvir).
-- Teste do build itch.io feito por cópia idêntica dos arquivos (diff vazio), não em hospedagem real.
-- Missões secundárias s4–s9 testadas na rodada anterior; s10 testada por fluxo parcial.
+- Sem playthrough humano; bot ingênuo (sem troca estratégica). Equilíbrio dos ginásios 4–8 e do Valdemar pode diferir para humanos.
+- Áudio não ouvido.
+- Não publicado em página real do itch.io (só local/file://).
+- Diário ainda trunca nomes longos de missão com "…".
 
 ## Último commit publicado
 9964296 (main) — https://github.com/xomilde9/mad-dogs-of-cumbicas-world/commit/9964296

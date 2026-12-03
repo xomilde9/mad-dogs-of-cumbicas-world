@@ -84,10 +84,11 @@
   M.delItem = (id, n = 1) => { const b = M.G.bag; b[id] = (b[id] || 0) - n; if (b[id] <= 0) delete b[id]; };
 
   // ---------- equipe ----------
+  const fit = (t, px, w) => { t = String(t); if (M.tw(t, px) <= w) return t; while (t.length > 1 && M.tw(t + '…', px) > w) t = t.slice(0, -1); return t + '…'; };
   function dogRow(ctx, d, x, y, w, sel) {
     M.rr(ctx, x, y, w, 42, sel ? '#e8c660' : '#1a2640'); M.rr(ctx, x + 2, y + 2, w - 4, 38, d.hp <= 0 ? '#6a4a52' : '#f2ecd0');
     ctx.drawImage(SP.dogBig(D.SPECIES[d.sp]), x + 6, y + 5, 40, 32);
-    M.text(ctx, d.name, x + 52, y + 4, DARK, 15); M.text(ctx, 'Nv' + d.lv, x + 52, y + 22, '#4a4a5a', 12);
+    M.text(ctx, fit(d.name, 15, w - 250), x + 52, y + 4, DARK, 15); M.text(ctx, 'Nv' + d.lv, x + 52, y + 22, '#4a4a5a', 12);
     const mx = D.stats(d).hp; M.text(ctx, 'HP', x + w - 190, y + 6, '#c04040', 12); M.hpBar(ctx, x + w - 170, y + 9, 120, 7, d.hp / mx);
     M.text(ctx, `${d.hp}/${mx}`, x + w - 170, y + 22, DARK, 13); if (d.st) M.text(ctx, d.st.toUpperCase(), x + w - 90, y + 22, '#c04040', 12);
     chip(ctx, D.SPECIES[d.sp].type, x + 112, y + 24);
@@ -137,14 +138,14 @@
       draw(ctx) {
         bg(ctx, '#2a4a5a', '#223e4e'); head(ctx, 'RESUMO');
         M.panel(ctx, 8, 32, 176, 150, 'hud'); ctx.drawImage(SP.dogBig(sp), 24, 46, 144, 112);
-        M.text(ctx, d.name, 20, 164, DARK, 15); M.text(ctx, 'Nv' + d.lv, 140, 164, DARK, 15);
-        chip(ctx, sp.type, 14, 190); M.text(ctx, sp.breed, 14, 208, '#e8f0ff', 13); M.text(ctx, `Raridade: ${D.RAR[sp.rar]}`, 14, 224, '#e8f0ff', 13); M.text(ctx, `Origem: ${sp.reg}`, 14, 240, '#e8f0ff', 13);
-        M.text(ctx, `Personalidade: ${sp.pers}`, 14, 256, '#f8e8a0', 13);
+        M.text(ctx, fit(d.name, 15, 112), 20, 164, DARK, 15); M.text(ctx, 'Nv' + d.lv, 140, 164, DARK, 15);
+        chip(ctx, sp.type, 14, 184); M.text(ctx, fit(sp.breed, 13, 170), 14, 200, '#e8f0ff', 13); M.text(ctx, `Raridade: ${D.RAR[sp.rar]}`, 14, 214, '#e8f0ff', 13); M.text(ctx, fit(`Origem: ${sp.reg}`, 13, 170), 14, 228, '#e8f0ff', 13);
+        M.text(ctx, fit(`Personalidade: ${sp.pers}`, 13, 170), 14, 242, '#f8e8a0', 13);
         M.panel(ctx, 192, 32, 280, 112, 'light'); const rows = [['HP', `${d.hp}/${st.hp}`], ['ATAQUE', st.atk], ['DEFESA', st.def], ['VELOCIDADE', st.spd]];
         rows.forEach((r, i) => { M.text(ctx, r[0], 206, 42 + i * 20, DARK, 14); M.text(ctx, String(r[1]), 440 - M.tw(String(r[1]), 14), 42 + i * 20, DARK, 14); });
         const nx = D.xpFor(d.lv + 1), cur = D.xpFor(d.lv); M.text(ctx, 'EXP p/ próximo', 206, 124, '#4a4a5a', 11); M.hpBar(ctx, 306, 126, 150, 6, d.lv >= 60 ? 1 : (d.xp - cur) / (nx - cur));
         M.panel(ctx, 192, 150, 280, 100, 'light');
-        d.moves.forEach((m, i) => { const mv = D.MOVES[m.id], col = i % 2, row = Math.floor(i / 2); M.text(ctx, mv.name, 204 + col * 138, 158 + row * 44, DARK, 13); chip(ctx, mv.type, 204 + col * 138, 175 + row * 44); M.text(ctx, `PP ${m.pp}/${mv.pp}`, 262 + col * 138, 176 + row * 44, '#4a4a5a', 11); });
+        d.moves.forEach((m, i) => { const mv = D.MOVES[m.id], col = i % 2, row = Math.floor(i / 2); M.text(ctx, mv.name, 204 + col * 138, 158 + row * 44, DARK, 13); chip(ctx, mv.type, 204 + col * 138, 175 + row * 44); M.text(ctx, `PP ${m.pp}/${mv.pp}`, 204 + col * 138 + M.tw(D.TNAME[mv.type], 10) + 14, 176 + row * 44, '#4a4a5a', 11); });
         M.panel(ctx, 8, 266, 464, 46, 'dark'); M.wrap(sp.desc, 440, 13).slice(0, 2).forEach((l, i) => M.text(ctx, l, 20, 272 + i * 18, '#fff', 13));
       },
     };
@@ -258,7 +259,7 @@
   // ---------- menu principal ----------
   UI.mainMenu = async () => {
     for (; ;) {
-      const i = await M.choose({ items: ['Equipe', 'Mochila', 'Mapa', 'Missões', 'Perfil', 'Salvar', 'Exportar save', 'Opções', 'Fechar'], x: 340, y: 8, above: false });
+      const i = await M.choose({ items: ['Equipe', 'Mochila', 'Mapa', 'Missões', 'Perfil', 'Salvar', 'Exportar save', 'Opções', 'Fechar'], y: 8, above: false });
       if (i === 0) await UI.party(); else if (i === 1) await UI.bag(); else if (i === 2) await UI.map(); else if (i === 3) await UI.quests(); else if (i === 4) await UI.profile();
       else if (i === 5) { const k = await M.choose({ items: ['Salvar', 'Cancelar'], x: 340, y: 8, cw: 90 }); if (k === 0) { M.Save.save(); M.audio.sfx('save'); await M.say(null, 'Progresso salvo!', { auto: 900 }); } }
       else if (i === 6) { if (M.Save.export()) { M.audio.sfx('save'); await M.say(null, 'Backup do progresso baixado! Guarde esse arquivo em um lugar seguro.', { auto: 1500 }); } else await M.say(null, 'Não foi possível exportar o save.'); } else if (i === 7) await UI.settings(); else return;

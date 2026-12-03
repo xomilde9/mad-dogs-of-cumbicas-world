@@ -414,7 +414,7 @@
         if (a === 'back' || a === 'quest') { M.audio.sfx('back'); M.closeOv(ov); res(); }
         else if (a === 'left') { tab = (tab + 4) % 5; c = 0; M.audio.sfx('menu'); } else if (a === 'right') { tab = (tab + 1) % 5; c = 0; M.audio.sfx('menu'); }
         else if (a === 'up' && l.length) { c = (c + l.length - 1) % l.length; M.audio.sfx('menu'); } else if (a === 'down' && l.length) { c = (c + 1) % l.length; M.audio.sfx('menu'); }
-        else if ((a === 'track' || a === 'ok') && l[c]) { if (l[c].s === 1) { Q.track(l[c].q.id); M.audio.sfx('ok'); M.toast('Rastreando: ' + l[c].q.name); } else M.audio.sfx('err'); } },
+        else if ((a === 'track' || a === 'ok') && l[c]) { if (l[c].s === 1) { Q.track(l[c].q.id); M.audio.sfx('ok'); M.toast('Rastreando: ' + l[c].q.name); } else if (l[c].s === 0 && l[c].q.loc && l[c].q.loc(G)) { const q0 = l[c].q, lc = q0.loc(G), rq = q0.req && q0.req(G); Q.setWaypoint(Object.assign({}, lc, { label: (q0.giver || lc.label) + ' — ' + q0.name })); M.audio.sfx('ok'); M.toast(rq ? 'Requisito: ' + rq : 'Rastreando: ' + (q0.giver || q0.name)); } else M.audio.sfx('err'); } },
       draw(ctx) {
         bg(ctx, '#3a4a2a', '#304022'); head(ctx, 'MISSÕES');
         TABS.forEach((t, i) => { const x = 6 + i * 94; M.rr(ctx, x, 29, 90, 17, i === tab ? '#f0d060' : '#59675a'); M.text(ctx, t, x + 6, 31, i === tab ? '#20283a' : '#e8e8d8', 12); });
