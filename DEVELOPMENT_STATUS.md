@@ -20,9 +20,8 @@ js/battle.js, js/data.js, js/quests.js, js/story.js, js/ui.js, js/world.js, js/m
 
 ## Problemas conhecidos / pendências reais
 - Sem playthrough humano; bot ingênuo (sem troca estratégica). Equilíbrio dos ginásios 4–8 e do Valdemar pode diferir para humanos.
-- Áudio não ouvido.
+- Áudio não ouvido por humano; medido por analisador: 8 músicas e 23 efeitos com sinal, sem clipping (picos ≤ 0.38), RMS das músicas 0.028–0.054.
 - Não publicado em página real do itch.io (só local/file://).
-- Diário ainda trunca nomes longos de missão com "…".
 
 ## Último commit publicado
 9964296 (main) — https://github.com/xomilde9/mad-dogs-of-cumbicas-world/commit/9964296

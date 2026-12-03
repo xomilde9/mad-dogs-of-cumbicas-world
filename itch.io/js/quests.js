@@ -324,6 +324,7 @@
   };
   M.settings.minimap = M.settings.minimap !== false; M.settings.follower = M.settings.follower !== false; M.settings.tips = M.settings.tips !== false;
   // ---------- tutorial progressivo + avisos de missão (não bloqueiam o jogo) ----------
+  const fitTxt = (t, px, w) => { t = String(t); if (M.tw(t, px) <= w) return t; while (t.length > 1 && M.tw(t + '…', px) > w) t = t.slice(0, -1); return t + '…'; };
   const notes = []; let noteT = 0, lastNow = 0, tipCur = null, tipT = 0, stepsWalked = 0, lastPos = '';
   Q.notify = (text, kind) => { notes.push({ text, kind: kind || 'info' }); };
   const TIPS = [
@@ -421,7 +422,7 @@
         const l = list(); if (c >= l.length) c = Math.max(0, l.length - 1);
         M.panel(ctx, 6, 50, 196, 238, 'light'); const top = Math.max(0, c - 7), cur = G.flags.trackedMission;
         if (!l.length) M.text(ctx, 'Nada aqui por enquanto.', 16, 60, '#59675a', 12);
-        l.slice(top, top + 8).forEach((x, i) => { const y = 56 + i * 28; if (top + i === c) tri(ctx, 10, y + 4); M.text(ctx, (x.q.main ? '* ' : '') + (x.q.name.length > 20 ? x.q.name.slice(0, 19) + '…' : x.q.name), 24, y, x.s === 2 ? '#59675a' : '#20283a', 12, '#fff'); M.text(ctx, statusName(x.q, G) + (cur === x.q.id && x.s === 1 ? ' · rastreada' : ''), 24, y + 13, x.s === 2 ? '#267a36' : x.s === 1 ? '#995000' : '#7a5a5a', 11, '#fff'); });
+        l.slice(top, top + 8).forEach((x, i) => { const y = 56 + i * 28; if (top + i === c) tri(ctx, 10, y + 4); M.text(ctx, fitTxt((x.q.main ? '* ' : '') + x.q.name, 12, 166), 24, y, x.s === 2 ? '#59675a' : '#20283a', 12, '#fff'); M.text(ctx, statusName(x.q, G) + (cur === x.q.id && x.s === 1 ? ' · rastreada' : ''), 24, y + 13, x.s === 2 ? '#267a36' : x.s === 1 ? '#995000' : '#7a5a5a', 11, '#fff'); });
         M.panel(ctx, 208, 50, 266, 238, 'hud');
         if (l[c]) { const q = l[c].q, req = q.req && q.req(G), loc = q.loc && q.loc(G); let y = 56;
           M.text(ctx, q.name, 216, y, '#20283a', M.tw(q.name, 14) > 248 ? 12 : 14, '#fff'); y += 18;
