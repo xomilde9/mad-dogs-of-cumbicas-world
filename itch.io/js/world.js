@@ -116,8 +116,8 @@
       if (n.mv) { n.x = n.mv.tx; n.y = n.mv.ty; n.mv = null; }
       if (n.x === x && n.y === y) { const sp = freeSpot(m, x, y, n); n.x = sp[0]; n.y = sp[1]; }
     }
-    Wd.lastZone = null; Wd.since = 0; Wd.banner = null; Wd.zoneCheck(true);
-    M.audio.play(m.music || 'cumbica');
+    Wd.lastZone = null; Wd.since = 0; Wd.banner = null; try { Wd.zoneCheck(true); } catch (e) { console.error(e); }
+    try { M.audio.play(m.music || 'cumbica'); } catch (e) { console.error(e); }
   };
   Wd.zoneCheck = (force) => {
     const m = Wd.map(), z = m.zoneAt(Wd.p.x, Wd.p.y);
@@ -201,7 +201,7 @@
     else if (w.block) msg = w.msg || 'Não dá pra entrar.';
     else if (w.cond && !w.cond(G.flags, G)) msg = w.msg || 'Trancado.';
     if (msg) { M.audio.sfx('err'); p.dir = OPP[p.dir]; await M.say(null, msg); p.x = prev[0]; p.y = prev[1]; p.px = p.x; p.py = p.y; return; }
-    M.audio.sfx('door'); await M.fadeOut(220); Wd.load(w.to, w.tx, w.ty, w.dir); await M.fadeIn(220); M.Save.save();
+    M.audio.sfx('door'); await M.fadeOut(220); try { Wd.load(w.to, w.tx, w.ty, w.dir); } catch (e) { console.error(e); } await M.fadeIn(220); try { M.Save.save(); } catch (e) { console.error(e); }
     if (M.story.onEnter) await M.story.onEnter(w.to);
   }
 
@@ -266,12 +266,12 @@
       const list = []; for (const n of npcsHere()) { const [x, y] = lerp(n); list.push({ y, n, x }); } list.push({ y: ppx === undefined ? 0 : ppy, pl: 1, x: ppx });
       { const f = Wd.fol, d0 = G.party && G.party[0]; if (f && d0 && M.settings.follower !== false && D.SPECIES[d0.sp] && !(f.x === p.x && f.y === p.y && !p.mv && !f.mv)) { const [fx, fy] = lerp(f); list.push({ y: fy, fol: f, x: fx, sp: D.SPECIES[d0.sp] }); } }
       list.sort((a, b) => a.y - b.y);
-      for (const e of list) {
+      for (const e of list) { try {
         if (e.fol) { ctx.drawImage(SP.dogSmall(e.sp, e.fol.dir, e.fol.fr), Math.round(e.x * T) - 8, Math.round(e.y * T) - 32); continue; }
         if (e.pl) { ctx.drawImage(SP.person(SP.GABE, p.dir, p.fr), Math.round(e.x * T) - 8, Math.round(e.y * T) - 32); continue; }
         const n = e.n, ex = Math.round(e.x * T), ey = Math.round(e.y * T);
         if (n.dog) { if (n.hue) ctx.filter = `hue-rotate(${n.hue}deg) saturate(1.3)`; ctx.drawImage(SP.dogSmall(D.SPECIES[D.SP[n.dog]], n.dir, n.fr || 0), ex - 8, ey - 32); ctx.filter = 'none'; } else ctx.drawImage(SP.person(n.look, n.dir, n.fr || 0), ex - 8, ey - 32);
-      }
+      } catch (err) { ctx.filter = 'none'; if ((M.entErr = (M.entErr || 0) + 1) <= 5) console.error('[entidade]', err, e.n && e.n.id); } }
       ctx.restore();
       if (M.quests) M.quests.drawIndicators(ctx, cx, cy, npcsHere(), lerp);
       for (const n of npcsHere()) if (n.excl > 0) { const [x, y] = lerp(n); M.text(ctx, '!', Math.round((x * T - cx) * 2) + 12, Math.round((y * T - cy - 20) * 2), '#e03030', 22, '#fff'); }

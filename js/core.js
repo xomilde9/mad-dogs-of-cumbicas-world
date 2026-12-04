@@ -112,16 +112,17 @@ window.MD = window.MD || {};
   M.start = () => {
     const cv = document.getElementById('game'); const ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false; M.screen = ctx;
     let last = performance.now();
+    const safe = (fn, tag) => { try { fn(); } catch (e) { M.frameErr = (M.frameErr || 0) + 1; if (M.frameErr <= 6) console.error('[frame:' + tag + ']', e); } };
     const frame = (now) => {
       const dt = Math.min(60, now - last); last = now;
-      M.tick(dt);
+      safe(() => M.tick(dt), 'tick');
       const top = M.ov[M.ov.length - 1];
-      if (M.scene && M.scene.update) M.scene.update(dt, !!top);
-      for (const o of M.ov) if (o.update) o.update(dt);
+      safe(() => { if (M.scene && M.scene.update) M.scene.update(dt, !!top); }, 'update');
+      safe(() => { for (const o of M.ov) if (o.update) o.update(dt); }, 'ov-update');
       ctx.fillStyle = '#000'; ctx.fillRect(0, 0, M.W, M.H);
-      if (M.scene) M.scene.draw(ctx);
-      for (const o of M.ov) o.draw(ctx);
-      M.drawFx(ctx);
+      safe(() => { if (M.scene) M.scene.draw(ctx); }, 'draw');
+      safe(() => { for (const o of M.ov) o.draw(ctx); }, 'ov-draw');
+      safe(() => M.drawFx(ctx), 'fx');
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
