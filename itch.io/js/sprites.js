@@ -185,6 +185,8 @@
       R(x, hr, 4, 2, 8, 2); R(x, hr, 7, 3, 5, 9 + (long ? 5 : 0)); R(x, hr, 4, 3, 3, 2);
       if (bald) { R(x, sk, 4, 2, 8, 2); R(x, hr, 8, 5, 3, 3); }
       R(x, hrl, 5, 2, 3, 1);
+      if (p.style === 'spiky') { R(x, hr, 5, 0, 2, 2); R(x, hr, 8, 0, 2, 2); R(x, hr, 10, 1, 2, 2); R(x, hr, 3, 1, 2, 2); R(x, hrl, 6, 1, 1, 1); }
+      if (p.extra === 'headband') { R(x, '#d4302c', 3, 4, 8, 2); R(x, '#8e1c1c', 3, 5, 8, 1); R(x, '#d4302c', 11, 5, 3, 1); R(x, '#8e1c1c', 12, 6, 2, 1); R(x, '#f4e8e0', 6, 4, 2, 1); }
       R(x, eye, 5, 7, 1, 2); R(x, '#c06a6a', 4, 10, 2, 1); if (p.blush) R(x, '#e8a0a0', 6, 9, 1, 1);
       if (p.extra === 'beard') R(x, p.beard || '#ccc', 4, 9, 6, 3);
       if (p.extra === 'glasses') { R(x, '#222', 3, 6, 4, 1); R(x, '#222', 4, 6, 1, 3); }
@@ -212,6 +214,8 @@
         if (bald) { R(x, sk, 4, 2, 8, 3); }
         else if (long || p.style === 'short' || bun) { R(x, hr, 4, 4, 8, 2); R(x, hrd, 4, 6, 1, 1); R(x, hrd, 7, 6, 2, 1); R(x, hrd, 11, 6, 1, 1); }
         R(x, hrl, 6, 2, 4, 1);
+        if (p.style === 'spiky') { R(x, hr, 3, 1, 2, 2); R(x, hr, 5, 0, 2, 3); R(x, hr, 8, 0, 2, 3); R(x, hr, 11, 1, 2, 2); R(x, hrl, 6, 1, 1, 1); R(x, hrl, 9, 1, 1, 1); }
+        if (p.extra === 'headband') { R(x, '#d4302c', 3, 4, 10, 2); R(x, '#8e1c1c', 3, 5, 10, 1); R(x, '#f4e8e0', 7, 4, 2, 1); }
         R(x, eye, 6, 7, 1, 2); R(x, eye, 9, 7, 1, 2); R(x, '#c06a6a', 7, 10, 2, 1); if (p.blush) { R(x, '#eba5a5', 5, 9, 1, 1); R(x, '#eba5a5', 10, 9, 1, 1); }
         if (p.extra === 'beard') { R(x, p.beard || '#ccc', 4, 9, 8, 3); R(x, '#c06a6a', 7, 10, 2, 1); }
         if (p.extra === 'glasses') { R(x, '#222', 5, 7, 3, 1); R(x, '#222', 8, 7, 3, 1); R(x, '#222', 5, 6, 1, 3); R(x, '#222', 10, 6, 1, 3); }
@@ -223,11 +227,14 @@
         R(x, pad, 5, 20, 1, 2); R(x, pad, 10, 20, 1, 2);
         if (bald) { R(x, sk, 4, 3, 8, 7); R(x, hr, 4, 8, 8, 3); }
         if (long) { R(x, hr, 3, 12, 10, 5); R(x, hrd, 3, 16, 10, 1); R(x, hrl, 6, 12, 2, 4); }
+        if (p.style === 'spiky') { R(x, hr, 3, 1, 2, 2); R(x, hr, 5, 0, 2, 3); R(x, hr, 8, 0, 2, 3); R(x, hr, 11, 1, 2, 2); R(x, hrl, 6, 1, 1, 1); }
+        if (p.extra === 'headband') { R(x, '#d4302c', 3, 4, 10, 2); R(x, '#8e1c1c', 3, 5, 10, 1); R(x, '#d4302c', 12, 5, 2, 2); R(x, '#8e1c1c', 13, 7, 1, 2); }
       }
       if (bun) R(x, hr, 6, 0, 4, 2);
     }
     // extras comuns
     const down = dir === 'down', up = dir === 'up', side = !down && !up;
+    if (p.jacket) { if (down) { R(x, '#f2ece4', 6, 12, 4, 2); R(x, M.shade(sh, .62), 8, 14, 1, 4); R(x, M.shade(sh, 1.2), 5, 13, 1, 3); R(x, M.shade(sh, 1.2), 10, 13, 1, 3); } else if (side) { R(x, '#f2ece4', 6, 12, 3, 1); R(x, M.shade(sh, .62), 5, 14, 1, 4); } else { R(x, M.shade(sh, .7), 8, 13, 1, 4); } }
     if (p.extra === 'apron') { R(x, '#f4f0e0', 5, 13, 6, 5); R(x, '#d8d4c4', 5, 17, 6, 1); R(x, '#b8b0a0', 7, 14, 2, 1); }
     if (p.extra === 'coleira') { R(x, '#c0212a', side ? 5 : 6, 12, side ? 3 : 4, 1); if (down) { R(x, '#e8e8e8', 5, 14, 1, 1); R(x, '#e8e8e8', 10, 14, 1, 1); } }
     if (p.extra === 'johnny' || p.extra === 'wheelchair') { R(x, '#303744', 1, 19, 2, 4); R(x, '#303744', 13, 19, 2, 4); R(x, '#9098a8', 3, 18, 10, 1); R(x, '#707987', 4, 19, 8, 1); R(x, '#707987', 5, 20, 1, 2); R(x, '#707987', 10, 20, 1, 2); }
@@ -258,6 +265,7 @@
     outline(c, '#2a2030');
     pcache.set(key, c); return c;
   };
+  SP.TEO = { skin: '#f2c8a0', hair: '#b8683a', style: 'spiky', shirt: '#c83030', pants: '#2c4a8c', shoes: '#2a2a34', extra: 'headband', jacket: true };
   SP.GABE = { skin: '#f6d4c0', hair: '#f2cf62', style: 'bun', shirt: '#f2f2f2', pants: '#2a2a38', shoes: '#ececec', blush: true }; // cabelo loiro dourado
 
   // ---------------- RETRATOS 32x32 ----------------
