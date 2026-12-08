@@ -162,6 +162,21 @@
   O('flag', 1, 2, (x, c) => { R(x, '#6a6e78', 3, 2, 2, 29); R(x, '#14141c', 5, 3, 10, 8); R(x, '#c0212a', 8, 5, 4, 4); outline(c, OL); });
 
   // ---------------- PESSOAS 16x24 ----------------
+  // Estilo RSE (Rubi/Safira/Esmeralda): paleta saturada e sombreamento em mais tons (luz no topo, sombra embaixo/direita).
+  function rsePass(c) {
+    const x = c.getContext('2d', { willReadFrequently: true }), w = c.width, h = c.height, im = x.getImageData(0, 0, w, h), a = im.data, src = new Uint8ClampedArray(a);
+    const op = (i, j) => i >= 0 && j >= 0 && i < w && j < h && src[(j * w + i) * 4 + 3] > 0;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const k = (j * w + i) * 4; if (src[k + 3] === 0) continue;
+      let r = src[k], g = src[k + 1], b = src[k + 2]; const lum = 0.3 * r + 0.59 * g + 0.11 * b;
+      if (lum > 40 && lum < 235) { const sat = 1.28; r = lum + (r - lum) * sat; g = lum + (g - lum) * sat; b = lum + (b - lum) * sat; }
+      let f = 1;
+      if (!op(i, j - 1)) f = 1.16; else if (!op(i, j - 2)) f = 1.07;
+      if (!op(i, j + 1)) f = Math.min(f, 0.8); else if (!op(i + 1, j) || !op(i - 1, j) && lum > 60) f = Math.min(f, 0.9);
+      a[k] = Math.max(0, Math.min(255, r * f)); a[k + 1] = Math.max(0, Math.min(255, g * f)); a[k + 2] = Math.max(0, Math.min(255, b * f));
+    }
+    x.putImageData(im, 0, 0);
+  }
   const pcache = new Map();
   SP.person = function (p, dir, f) {
     const key = JSON.stringify(p) + dir + f; if (pcache.has(key)) return pcache.get(key);
@@ -262,10 +277,11 @@
     if (p.bandana) { const bc = p.bandana; if (down) { R(x, bc, 3, 2, 10, 3); R(x, M.shade(bc, .7), 3, 5, 10, 1); } else if (up) { R(x, bc, 3, 2, 10, 4); R(x, M.shade(bc, .7), 3, 6, 10, 1); R(x, bc, 12, 6, 2, 3); } else { R(x, bc, 4, 2, 8, 3); R(x, M.shade(bc, .7), 4, 5, 8, 1); R(x, bc, 11, 5, 2, 3); } }
     if (p.helmet) { const hc = p.helmet; if (down) { R(x, hc, 3, 1, 10, 5); R(x, '#222', 4, 6, 8, 1); R(x, '#5a6a8a', 4, 4, 8, 2); } else if (up) { R(x, hc, 3, 1, 10, 8); } else { R(x, hc, 3, 1, 9, 6); R(x, '#5a6a8a', 3, 4, 4, 3); } }
     if (dir === 'right') { const [c2, x2] = mkc(16, 24); x2.translate(16, 0); x2.scale(-1, 1); x2.drawImage(c, 0, 0); c = c2; }
+    rsePass(c);
     outline(c, '#2a2030');
     pcache.set(key, c); return c;
   };
-  SP.TEO = { skin: '#e8bc98', hair: '#a8683c', style: 'spiky', shirt: '#c04838', pants: '#3c5890', shoes: '#2a2a34', extra: 'headband', jacket: true, frlg: true };
+  SP.TEO = { skin: '#e8bc98', hair: '#a8683c', style: 'spiky', shirt: '#c04838', pants: '#3c5890', shoes: '#2a2a34', extra: 'headband', jacket: true };
   SP.GABE = { skin: '#f6d4c0', hair: '#f2cf62', style: 'bun', shirt: '#f2f2f2', pants: '#2a2a38', shoes: '#ececec', blush: true }; // cabelo loiro dourado
 
   // ---------------- RETRATOS 32x32 ----------------
