@@ -187,7 +187,7 @@
       R(x, hrl, 5, 2, 3, 1);
       if (p.style === 'spiky') { R(x, hr, 5, 0, 2, 2); R(x, hr, 8, 0, 2, 2); R(x, hr, 10, 1, 2, 2); R(x, hr, 3, 1, 2, 2); R(x, hrl, 6, 1, 1, 1); }
       if (p.extra === 'headband') { R(x, '#d4302c', 3, 4, 8, 2); R(x, '#8e1c1c', 3, 5, 8, 1); R(x, '#d4302c', 11, 5, 3, 1); R(x, '#8e1c1c', 12, 6, 2, 1); R(x, '#f4e8e0', 6, 4, 2, 1); }
-      R(x, eye, 5, 7, 1, 2); R(x, '#c06a6a', 4, 10, 2, 1); if (p.blush) R(x, '#e8a0a0', 6, 9, 1, 1);
+      if (p.frlg) { R(x, eye, 5, 8, 1, 1); R(x, '#7a5a4a', 5, 9, 1, 1); R(x, '#b86a62', 4, 11, 2, 1); } else { R(x, eye, 5, 7, 1, 2); R(x, '#c06a6a', 4, 10, 2, 1); } if (p.blush) R(x, '#e8a0a0', 6, 9, 1, 1);
       if (p.extra === 'beard') R(x, p.beard || '#ccc', 4, 9, 6, 3);
       if (p.extra === 'glasses') { R(x, '#222', 3, 6, 4, 1); R(x, '#222', 4, 6, 1, 3); }
       if (p.extra === 'sunglasses') { R(x, '#171b25', 3, 6, 8, 4); R(x, '#e34b32', 4, 7, 2, 2); R(x, '#e9a52c', 6, 7, 2, 2); R(x, '#55b9a8', 8, 7, 2, 2); R(x, '#3977c5', 9, 7, 1, 2); R(x, '#fff0c8', 7, 6, 1, 1); }
@@ -216,7 +216,7 @@
         R(x, hrl, 6, 2, 4, 1);
         if (p.style === 'spiky') { R(x, hr, 3, 1, 2, 2); R(x, hr, 5, 0, 2, 3); R(x, hr, 8, 0, 2, 3); R(x, hr, 11, 1, 2, 2); R(x, hrl, 6, 1, 1, 1); R(x, hrl, 9, 1, 1, 1); }
         if (p.extra === 'headband') { R(x, '#d4302c', 3, 4, 10, 2); R(x, '#8e1c1c', 3, 5, 10, 1); R(x, '#f4e8e0', 7, 4, 2, 1); }
-        R(x, eye, 6, 7, 1, 2); R(x, eye, 9, 7, 1, 2); R(x, '#c06a6a', 7, 10, 2, 1); if (p.blush) { R(x, '#eba5a5', 5, 9, 1, 1); R(x, '#eba5a5', 10, 9, 1, 1); }
+        if (p.frlg) { R(x, eye, 6, 8, 1, 1); R(x, '#7a5a4a', 6, 9, 1, 1); R(x, eye, 9, 8, 1, 1); R(x, '#7a5a4a', 9, 9, 1, 1); R(x, '#b86a62', 7, 11, 2, 1); } else { R(x, eye, 6, 7, 1, 2); R(x, eye, 9, 7, 1, 2); R(x, '#c06a6a', 7, 10, 2, 1); } if (p.blush) { R(x, '#eba5a5', 5, 9, 1, 1); R(x, '#eba5a5', 10, 9, 1, 1); }
         if (p.extra === 'beard') { R(x, p.beard || '#ccc', 4, 9, 8, 3); R(x, '#c06a6a', 7, 10, 2, 1); }
         if (p.extra === 'glasses') { R(x, '#222', 5, 7, 3, 1); R(x, '#222', 8, 7, 3, 1); R(x, '#222', 5, 6, 1, 3); R(x, '#222', 10, 6, 1, 3); }
         if (p.extra === 'sunglasses') { R(x, '#171b25', 3, 6, 10, 4); R(x, '#e34b32', 4, 7, 2, 2); R(x, '#e9a52c', 6, 7, 2, 2); R(x, '#55b9a8', 8, 7, 2, 2); R(x, '#3977c5', 10, 7, 2, 2); R(x, '#fff0c8', 7, 6, 1, 1); R(x, '#080a10', 2, 7, 2, 1); R(x, '#080a10', 12, 7, 2, 1); }
@@ -265,7 +265,7 @@
     outline(c, '#2a2030');
     pcache.set(key, c); return c;
   };
-  SP.TEO = { skin: '#f2c8a0', hair: '#b8683a', style: 'spiky', shirt: '#c83030', pants: '#2c4a8c', shoes: '#2a2a34', extra: 'headband', jacket: true };
+  SP.TEO = { skin: '#e8bc98', hair: '#a8683c', style: 'spiky', shirt: '#c04838', pants: '#3c5890', shoes: '#2a2a34', extra: 'headband', jacket: true, frlg: true };
   SP.GABE = { skin: '#f6d4c0', hair: '#f2cf62', style: 'bun', shirt: '#f2f2f2', pants: '#2a2a38', shoes: '#ececec', blush: true }; // cabelo loiro dourado
 
   // ---------------- RETRATOS 32x32 ----------------
