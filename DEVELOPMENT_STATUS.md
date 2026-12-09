@@ -27,3 +27,4 @@ js/battle.js, js/data.js, js/quests.js, js/story.js, js/ui.js, js/world.js, js/m
 9964296 (main) — https://github.com/xomilde9/mad-dogs-of-cumbicas-world/commit/9964296
 
 - 2026-12-09: John (peruca de Miku) agora sai do Karaokê pela porta ao fim da cena e some; removido o NPC fixo `john_karaoke` (evita dois NPCs iguais). Testado em Chrome headless.
+- 2026-12-09: Mikus da rua (praça e comércio) saem andando e somem após a interação (flags miku_praca_gone / miku_comercio_gone). Testado em Chrome headless.

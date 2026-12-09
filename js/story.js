@@ -126,6 +126,13 @@
   addNpc('cumbica', 'johnny_lasanha', 'Johnny', 17, 71, 'right', johnnyLook, { fixed: true, when: () => !fl('rica_scene_done'), t: (n) => ricaScene(sceneNpc('rica_games') || n) });
   addNpc('cumbica', 'gyro_lasanha', 'Gyro', 18, 71, 'left', gyroLook, { fixed: true, t: async (n) => { if (!fl('rica_scene_done')) return ricaScene(sceneNpc('rica_games') || n); await M.say(n.name, 'O Johnny foi se arrastando pra "tomar um ar". Ele volta. Eu acho. Enquanto isso, a lasanha tá comigo.'); } });
   const sceneNpc = (id) => (Wd.npcs.cumbica || []).find(x => x.id === id);
+  // NPC sai andando pela primeira direção livre (até 7 passos) e depois some (quem chama seta o flag)
+  const walkAway = async (n) => {
+    try { const dirs = ['up', 'down', 'left', 'right'].sort((x, y) => (y === n.dir ? 1 : 0) - (x === n.dir ? 1 : 0)); let best = null, bn = 0;
+      for (const d of dirs) { const [dx, dy] = ({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] })[d]; let k = 0; while (k < 7 && !Wd.solidAt(n.x + dx * (k + 1), n.y + dy * (k + 1), 'n')) k++; if (k > bn) { bn = k; best = d; } }
+      if (best) await sceneWalk(n, best, bn, 150)();
+    } catch (e) { console.warn('[walkAway]', e); }
+  };
   const sceneWalk = (n, dir, steps, delay = 150) => async () => {
     for (let i = 0; i < steps; i++) {
       const [dx, dy] = ({ up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] })[dir];
@@ -167,8 +174,8 @@
   };
   addNpc('cumbica', 'rica_games', 'Rica Games', 19, 71, 'down', L('#b97855', '#30252a', 'bald', '#b97855', '#8a6038', { extra: 'sunglasses', shirtless: true, shoulderCloth: '#a66b32', shoes: '#493322' }), { fixed: true, t: async (n) => { if (!fl('rica_scene_done')) return ricaScene(n); await M.say(n.name, 'Ô RAPÁ! Lasanha Pif Paf! Pensei que ia ficar rico nessa porra rapá.'); await M.say(n.name, 'LEVANTA DAI RAPAZ! LEVANTA!'); await UI.shop(D.SHOPS.ricaGames, 'RICA GAMES — LASANHA PIF PAF'); await M.say(n.name, 'Quem é esse dai Tico Loko? ...Ah, é você de novo! Volta sempre, rapá.'); } });
   const mikuStreetLook = L('#f4d0b8', '#35c9d0', 'long', '#d5f2ee', '#344b78', { extra: 'miku', shoes: '#222b48' });
-  addNpc('cumbica', 'miku_cameo_praca', 'Hatsune Miku', 33, 50, 'down', mikuStreetLook, { fixed: true, when: () => !fl('john_revealed'), t: () => M.narr('A garota de cabelo azul está cantarolando baixinho, distraída demais para notar Gabe.') });
-  addNpc('cumbica', 'miku_cameo_comercio', 'Hatsune Miku', 28, 61, 'left', mikuStreetLook, { fixed: true, when: () => !fl('john_revealed'), t: () => M.narr('Gabe reconhece a garota de cabelo azul ao longe, mas ela entra numa loja antes que dê para alcançá-la.') });
+  addNpc('cumbica', 'miku_cameo_praca', 'Hatsune Miku', 33, 50, 'down', mikuStreetLook, { fixed: true, when: () => !fl('john_revealed') && !fl('miku_praca_gone'), t: async (n) => { await M.narr('A garota de cabelo azul está cantarolando baixinho, distraída demais para notar Gabe.'); await walkAway(n); setf('miku_praca_gone'); } });
+  addNpc('cumbica', 'miku_cameo_comercio', 'Hatsune Miku', 28, 61, 'left', mikuStreetLook, { fixed: true, when: () => !fl('john_revealed') && !fl('miku_comercio_gone'), t: async (n) => { await M.narr('Gabe reconhece a garota de cabelo azul ao longe, mas ela entra numa loja antes que dê para alcançá-la.'); await walkAway(n); setf('miku_comercio_gone'); } });
   const karaokeHostLook = L('#d7a17d', '#24202a', 'short', '#f0f0e8', '#333344', { extra: 'stout' });
   const goromiLook = L('#f0c8a8', '#24202a', 'long', '#d84b82', '#402038', { extra: 'goromi', shoes: '#33202d' });
   const mikuLook = L('#f4d0b8', '#35c9d0', 'long', '#d5f2ee', '#344b78', { extra: 'miku', shoes: '#222b48' });
