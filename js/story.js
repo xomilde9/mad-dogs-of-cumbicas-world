@@ -181,8 +181,15 @@
     if (pb) { await sceneWalk(pb, 'left', 7, 150)(); await sceneWalk(pb, 'up', 1, 150)(); pb.dir = 'left'; }
     n.name = 'John'; n.look = johnLook; M.portraits.John = johnLook; await M.say('John', 'EI! MINHA PERUCA! EU PAGUEI CARO NESSA—'); if (pb) { pb.dir = 'left'; for (let i = 0; i < 6; i++) { pb.fr = (i % 2) + 1; M.audio.sfx('bump'); await M.wait(140); } pb.fr = 0; }
     await M.say(null, 'O pombo volta num rasante e dá uma bicada bem no meio da testa de John.');
-    if (pb) { await sceneWalk(pb, 'down', 1, 150)(); } await M.say('John', 'AI, DESGRAÇA! Tá bom, tá bom, já entendi: hoje não é meu dia.'); await M.say('John', 'Se quer uma dica, pede o Óleo Elétrico pra Goromi. Dá um gás absurdo na próxima batalha. Só não deixa perto de tomada.'); await M.say('Gabe', 'Então você não era a Hatsune Miku?'); await M.say('John', 'Eu era a Hatsune Miku até cinco segundos atrás. Respeita meu trabalho artístico.'); setf('john_revealed'); } });
-  addNpc('karaoke', 'john_karaoke', 'John', 4, 5, 'down', johnLook, { fixed: true, when: () => fl('john_revealed'), t: ['A peruca já foi. Segue o baile.', 'Se o pombo voltar, eu não estou.'] });
+    if (pb) { await sceneWalk(pb, 'down', 1, 150)(); } await M.say('John', 'AI, DESGRAÇA! Tá bom, tá bom, já entendi: hoje não é meu dia.'); await M.say('John', 'Se quer uma dica, pede o Óleo Elétrico pra Goromi. Dá um gás absurdo na próxima batalha. Só não deixa perto de tomada.'); await M.say('Gabe', 'Então você não era a Hatsune Miku?'); await M.say('John', 'Eu era a Hatsune Miku até cinco segundos atrás. Respeita meu trabalho artístico.'); await M.say('John', 'Vou nessa antes que o pombo volte. Valeu, Gabe!');
+    // John sai do karaokê pela porta (BFS até a saída) e some, pra não haver dois NPCs iguais
+    try {
+      const door = [7, 11], seen = { [n.x + ',' + n.y]: null }, q = [[n.x, n.y]]; let found = false;
+      while (q.length && !found) { const [cx, cy] = q.shift(); for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const nx = cx + dx, ny = cy + dy, k = nx + ',' + ny; if (k in seen || nx < 0 || ny < 0 || nx > 14 || ny > 12) continue; const isDoor = nx === door[0] && ny === door[1]; if (!isDoor && Wd.solidAt(nx, ny, 'n')) continue; seen[k] = [cx, cy]; if (isDoor) { found = true; break; } q.push([nx, ny]); } }
+      if (found) { const path = []; let c = door.join(','); while (c && c !== n.x + ',' + n.y) { path.unshift(c.split(',').map(Number)); const pr = seen[c]; c = pr ? pr.join(',') : null; }
+        for (const [px, py] of path) { const dir = px > n.x ? 'right' : px < n.x ? 'left' : py > n.y ? 'down' : 'up'; await new Promise(res => { n.dir = dir; n.mv = { fx: n.x, fy: n.y, tx: px, ty: py, t: 0, done: res }; }); } }
+    } catch (e) { console.warn('[john saída]', e); }
+    setf('john_revealed'); } });
   addNpc('karaoke', 'pombo_karaoke', 'Pombo Suspeito', 5, 6, 'left', L('#aeb7c2', '#555', 'short', '#737d88', '#59616b', { extra: 'pigeon' }), { fixed: true, when: () => fl('john_revealed') || fl('pombo_scene'), t: ['GRU-GRU. A peruca agora é propriedade do sindicato dos pombos.'] });
 
   addNpc('cumbica', 'picole', 'Seu Raimundo', 43, 52, 'down', L('#a06848', '#222', 'short', '#fff', '#44a', { cap: '#e04040' }), { wander: 1, t: ['Picolé de limão, 2 reais! ...ah, não vendo pra cachorro. Pergunta pro Pipoca se ele reclama.', 'Dizem que um caramelo dourado aparece na Praça Cummins uma vez na vida. Eu nunca vi, mas meu primo jura que sim.'] });
